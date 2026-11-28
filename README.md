@@ -17,6 +17,8 @@ TweakDeck asks for administrator rights when it starts, because installs and som
 
 ## Setup, portable builds, and updates
 
+Download the Windows x64 installer or portable ZIP from [tweakdeck.nofears.hu](https://tweakdeck.nofears.hu/).
+
 Run `TweakDeck-Setup.exe` for a Start menu shortcut and Windows uninstall entry, or extract
 `TweakDeck-Portable.zip` and run `TweakDeck.exe`. Both builds check for updates at launch and offer
 a manual **Check for updates** button. After you approve an update, TweakDeck verifies the signed
@@ -28,8 +30,13 @@ builds use silent Setup. Portable builds replace the executable in its current f
 Use **Save setup** on the Tweaks or Install apps page to save pending tweak directions and selected
 apps into one `.tweakdeck.json` file. **Load setup** adds supported entries to their queues for review,
 with unavailable entries skipped. Review the Tweaks and Install apps queues before running either.
-The Creator, Developer, and Everyday files in [configs](configs/) are ready to load. Use WinGet for
-sample configurations containing WinGet-only apps.
+Sample configs you can load directly:
+
+- [Everyday](configs/Everyday.tweakdeck.json) pairs file and privacy tweaks with Firefox, 7-Zip, VLC, LocalSend, and SumatraPDF.
+- [Creator](configs/Creator.tweakdeck.json) queues OBS Studio, Audacity, HandBrake, Krita, and ShareX.
+- [Developer](configs/Developer.tweakdeck.json) queues Git, VS Code, Terminal, PowerShell, Python, and Node.js LTS.
+
+Use WinGet for configs that contain WinGet-only apps.
 
 ## Build
 
