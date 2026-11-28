@@ -14,23 +14,20 @@ public partial class MainWindow : Window
     // The list on screen. Each page fills it with its own kind of item.
     private readonly ObservableCollection<SelectableItem> _shown = new();
 
-    // Kept between pages, so ticks on the Tweaks and Apps pages survive switching.
-    private readonly List<PresetItem> _presets;
     private readonly List<TweakItem> _tweaks;
     private readonly List<AppItem> _apps;
 
-    private string _page = "presets";
+    private string _page = "tweaks";
 
     public MainWindow()
     {
         InitializeComponent();
         ItemList.ItemsSource = _shown;
 
-        _presets = Presets.All.Select(p => new PresetItem(p)).ToList();
         _tweaks = Tweaks.All.Select(t => new TweakItem(t)).ToList();
         _apps = AppCatalog.All.Select(a => new AppItem(a)).ToList();
 
-        ShowPage("presets");
+        ShowPage("tweaks");
     }
 
     /* ---------- Navigation ---------- */
@@ -46,7 +43,7 @@ public partial class MainWindow : Window
 
         foreach (var (button, key) in new[]
         {
-            (NavPresets, "presets"), (NavTweaks, "tweaks"), (NavApps, "apps"),
+            (NavTweaks, "tweaks"), (NavApps, "apps"),
             (NavUninstall, "uninstall"), (NavDebloat, "debloat"),
         })
         {
@@ -63,12 +60,6 @@ public partial class MainWindow : Window
 
         switch (page)
         {
-            case "presets":
-                SetPage("Presets",
-                        "Pick a starting point for a fresh Windows install. Loading a preset ticks its tweaks and apps so you can review them.",
-                        "Load selected presets");
-                Fill(_presets);
-                break;
 
             case "tweaks":
                 SetPage("Tweaks",
@@ -139,7 +130,6 @@ public partial class MainWindow : Window
         {
             switch (_page)
             {
-                case "presets": LoadPresets(); break;
                 case "tweaks": ApplyTweaks(); break;
                 case "apps": InstallApps(); break;
                 case "uninstall": await UninstallSelected(); break;
@@ -177,29 +167,6 @@ public partial class MainWindow : Window
 
     /* ---------- Actions ---------- */
 
-    private void LoadPresets()
-    {
-        var chosen = _presets.Where(p => p.IsSelected).Select(p => p.Def).ToList();
-        if (chosen.Count == 0)
-        {
-            StatusText.Text = "Tick at least one preset first.";
-            return;
-        }
-
-        foreach (var preset in chosen)
-        {
-            foreach (var tweak in _tweaks)
-                if (preset.TweakNames.Contains(tweak.Title)) tweak.IsSelected = true;
-
-            foreach (var app in _apps)
-                if (preset.AppNames.Contains(app.Title)) app.IsSelected = true;
-        }
-
-        foreach (var preset in _presets) preset.IsSelected = false;
-
-        ShowPage("tweaks");
-        StatusText.Text = $"Loaded {chosen.Count} preset(s). Check the boxes, then click Apply tweaks. Apps are on the Install page.";
-    }
 
     private void ApplyTweaks()
     {

@@ -86,15 +86,3 @@ public sealed class PackageItem : SelectableItem
     }
 }
 
-public sealed class PresetItem : SelectableItem
-{
-    public Preset Def { get; }
-
-    public PresetItem(Preset def)
-    {
-        Def = def;
-        Title = def.Name;
-        Description = def.Description;
-        Badge = $"{def.TweakNames.Length} tweaks, {def.AppNames.Length} apps";
-    }
-}

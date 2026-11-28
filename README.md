@@ -4,8 +4,6 @@ Set up a fresh Windows PC. Apply tweaks, install apps, remove Windows bloat, and
 
 ## What it does
 
-- **Presets**: starting points like "Fresh PC basics", "Developer", "Gaming", and "Privacy first".
-  Loading one ticks its tweaks and apps so you can review them first.
 - **Tweaks**: 20 Windows settings with checkboxes. Ticked means on.
   Apply makes the settings match the boxes. Undo all restores what they were before.
 - **Install apps**: pick apps and install them with winget or Chocolatey.

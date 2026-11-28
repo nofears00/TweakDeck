@@ -37,8 +37,6 @@
                 <StackPanel>
                     <TextBlock Text="SETUP" FontSize="11" FontWeight="SemiBold" Margin="14,0,0,6"
                                Foreground="{StaticResource MutedBrush}" />
-                    <Button x:Name="NavPresets" Tag="presets" Content="Presets"
-                            Style="{StaticResource NavButton}" Click="Nav_Click" />
                     <Button x:Name="NavTweaks" Tag="tweaks" Content="Tweaks"
                             Style="{StaticResource NavButton}" Click="Nav_Click" />
                     <Button x:Name="NavApps" Tag="apps" Content="Install apps"
