@@ -9,7 +9,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-cl /nologo /W3 /Fe:TweakDeck.exe main.c
+cl /nologo /W3 /Fe:TweakDeck.exe main.c /link /SUBSYSTEM:WINDOWS
 if errorlevel 1 (
     echo Build failed. See the errors above.
     pause
@@ -17,4 +17,3 @@ if errorlevel 1 (
 )
 
 echo Built TweakDeck.exe
-pause
