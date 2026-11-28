@@ -1,3 +1,4 @@
+using System.Text.Json;
 using TweakDeck.Models;
 
 namespace TweakDeck.Services;
@@ -8,6 +9,7 @@ public static class TweakEngine
     // Makes each tweak match its checkbox. Returns how many changed and how many failed.
     public static (int Changed, int Failed) Apply(IEnumerable<TweakItem> items)
     {
+        using var backupLock = BackupStore.OpenLock();
         var backup = BackupStore.Load();
         int changed = 0;
         int failed = 0;
@@ -20,7 +22,19 @@ public static class TweakEngine
                 if (item.IsSelected == current) continue;
 
                 if (!backup.ContainsKey(item.Def.Name))
-                    backup[item.Def.Name] = current;
+                {
+                    backup[item.Def.Name] = item.Def.CaptureOriginal?.Invoke()
+                        ?? JsonSerializer.SerializeToElement(current);
+                    try
+                    {
+                        BackupStore.Save(backup);
+                    }
+                    catch
+                    {
+                        backup.Remove(item.Def.Name);
+                        throw;
+                    }
+                }
 
                 item.Def.Set(item.IsSelected);
                 changed++;
@@ -31,34 +45,43 @@ public static class TweakEngine
             }
         }
 
-        BackupStore.Save(backup);
         return (changed, failed);
     }
 
     // Puts every tweak we changed back to the state it had before. Returns how many were restored.
-    public static int UndoAll(IEnumerable<TweakItem> items)
+    public static (int Restored, int Failed) UndoAll(IEnumerable<TweakItem> items)
     {
+        using var backupLock = BackupStore.OpenLock();
         var backup = BackupStore.Load();
         int restored = 0;
+        int failed = 0;
 
         foreach (var item in items)
         {
-            if (!backup.TryGetValue(item.Def.Name, out bool wasOn)) continue;
+            if (!backup.TryGetValue(item.Def.Name, out var original)) continue;
 
             try
             {
-                item.Def.Set(wasOn);
-                item.IsSelected = wasOn;
-                backup.Remove(item.Def.Name);
-                restored++;
+                // Existing backups and on/off-only tweaks store a boolean.
+                if (original.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    item.Def.Set(original.GetBoolean());
+                else
+                    item.Def.RestoreOriginal(original);
+
+                item.IsSelected = item.Def.IsOn();
             }
             catch (Exception)
             {
                 // Leave it in the backup so it can be tried again later.
+                failed++;
+                continue;
             }
+
+            backup.Remove(item.Def.Name);
+            BackupStore.Save(backup);
+            restored++;
         }
 
-        BackupStore.Save(backup);
-        return restored;
+        return (restored, failed);
     }
 }

@@ -145,8 +145,15 @@ public partial class MainWindow : Window
 
     private void Secondary_Click(object sender, RoutedEventArgs e)
     {
-        if (_page == "tweaks") UndoTweaks();
-        else if (_page == "uninstall") ShowPage("uninstall");
+        try
+        {
+            if (_page == "tweaks") UndoTweaks();
+            else if (_page == "uninstall") ShowPage("uninstall");
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Could not finish: " + ex.Message;
+        }
     }
 
     private void Extra_Click(object sender, RoutedEventArgs e)
@@ -182,8 +189,10 @@ public partial class MainWindow : Window
 
     private void UndoTweaks()
     {
-        int restored = TweakEngine.UndoAll(_tweaks);
-        StatusText.Text = restored == 0
+        var (restored, failed) = TweakEngine.UndoAll(_tweaks);
+        StatusText.Text = failed > 0
+            ? $"Restored {restored} setting(s). {failed} could not be restored and can be retried."
+            : restored == 0
             ? "Nothing to undo."
             : $"Restored {restored} setting(s). Click Restart Explorer to see them.";
     }

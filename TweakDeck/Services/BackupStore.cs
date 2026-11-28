@@ -12,30 +12,35 @@ public static class BackupStore
 
     private static readonly string FilePath = System.IO.Path.Combine(Folder, "tweak-backup.json");
 
-    public static Dictionary<string, bool> Load()
-    {
-        try
-        {
-            if (!File.Exists(FilePath)) return new Dictionary<string, bool>();
-            return JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(FilePath))
-                   ?? new Dictionary<string, bool>();
-        }
-        catch (Exception)
-        {
-            return new Dictionary<string, bool>();
-        }
-    }
-
-    public static void Save(Dictionary<string, bool> data)
+    // Hold this lock for the entire apply or restore operation.
+    public static FileStream OpenLock()
     {
         Directory.CreateDirectory(Folder);
+        return File.Open(Path.Combine(Folder, "tweak-backup.lock"),
+            FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
 
+    public static Dictionary<string, JsonElement> Load()
+    {
+        if (!File.Exists(FilePath)) return new Dictionary<string, JsonElement>();
+        return JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(File.ReadAllText(FilePath))
+               ?? throw new InvalidDataException("The tweak backup is empty.");
+    }
+
+    public static void Save(Dictionary<string, JsonElement> data)
+    {
         if (data.Count == 0)
         {
-            if (File.Exists(FilePath)) File.Delete(FilePath);
+            File.Delete(FilePath);
             return;
         }
 
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(data));
+        string temporaryPath = FilePath + ".tmp";
+        using (var stream = File.Create(temporaryPath))
+        {
+            JsonSerializer.Serialize(stream, data);
+            stream.Flush(flushToDisk: true);
+        }
+        File.Move(temporaryPath, FilePath, overwrite: true);
     }
 }

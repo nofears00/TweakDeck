@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Text.Json;
 using TweakDeck.Services;
 
 namespace TweakDeck.Data;
@@ -11,6 +12,8 @@ public sealed class TweakDef
     public string Category { get; init; }
     public Func<bool> IsOn { get; init; }
     public Action<bool> Set { get; init; }
+    public Func<JsonElement> CaptureOriginal { get; init; }
+    public Action<JsonElement> RestoreOriginal { get; init; }
 }
 
 public static class Tweaks
@@ -86,6 +89,19 @@ public static class Tweaks
             Category = category,
             IsOn = () => ReadDword(root, subkey, valueName) == on,
             Set = turnOn => WriteDword(root, subkey, valueName, turnOn ? on : off),
+            CaptureOriginal = () => JsonSerializer.SerializeToElement(ReadDword(root, subkey, valueName)),
+            RestoreOriginal = original =>
+            {
+                if (original.ValueKind == JsonValueKind.Null)
+                {
+                    using var key = root.OpenSubKey(subkey, writable: true);
+                    key?.DeleteValue(valueName, throwOnMissingValue: false);
+                }
+                else
+                {
+                    WriteDword(root, subkey, valueName, original.GetInt32());
+                }
+            },
         };
     }
 
@@ -133,6 +149,11 @@ public static class Tweaks
         Description = "Deletes the hibernation file and frees disk space (skip this if you use hibernate)",
         Category = "Performance",
         IsOn = () => ReadDword(Registry.LocalMachine, PowerKey, "HibernateEnabled") == 0,
-        Set = turnOn => Win.Run("powercfg", turnOn ? "/hibernate off" : "/hibernate on"),
+        Set = turnOn =>
+        {
+            int exitCode = Win.Run("powercfg", turnOn ? "/hibernate off" : "/hibernate on");
+            if (exitCode != 0)
+                throw new InvalidOperationException($"powercfg exited with code {exitCode}.");
+        },
     };
 }
