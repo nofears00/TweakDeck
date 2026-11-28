@@ -2,17 +2,17 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Colors. Change these to restyle the whole app. -->
-    <Color x:Key="BgColor">#0C0E12</Color>
-    <Color x:Key="PanelColor">#12151B</Color>
-    <Color x:Key="CardColor">#171B22</Color>
-    <Color x:Key="CardHoverColor">#1F242D</Color>
-    <Color x:Key="LineColor">#262C37</Color>
-    <Color x:Key="BoxLineColor">#3F4756</Color>
-    <Color x:Key="ScrollColor">#2E3541</Color>
-    <Color x:Key="AccentColor">#5B8CFF</Color>
-    <Color x:Key="AccentHoverColor">#7AA2FF</Color>
-    <Color x:Key="TextColor">#E6E9F0</Color>
-    <Color x:Key="MutedColor">#7D8594</Color>
+    <Color x:Key="BgColor">#10151B</Color>
+    <Color x:Key="PanelColor">#141C24</Color>
+    <Color x:Key="CardColor">#19232D</Color>
+    <Color x:Key="CardHoverColor">#202D38</Color>
+    <Color x:Key="LineColor">#293845</Color>
+    <Color x:Key="BoxLineColor">#637789</Color>
+    <Color x:Key="ScrollColor">#455C6E</Color>
+    <Color x:Key="AccentColor">#81E4CB</Color>
+    <Color x:Key="AccentHoverColor">#A6F1DE</Color>
+    <Color x:Key="TextColor">#F1F5F8</Color>
+    <Color x:Key="MutedColor">#A6B6C4</Color>
 
     <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
     <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
@@ -25,6 +25,44 @@
     <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
     <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="ActiveNavBrush" Color="#253A42" />
+    <SolidColorBrush x:Key="PendingBrush" Color="#D9B881" />
+
+    <Style x:Key="KeyboardFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                            CornerRadius="7" Margin="-3" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SearchInput" TargetType="TextBox">
+        <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource TextBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+        <Setter Property="Padding" Value="35,0,12,0" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Outline" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Outline" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- Scrollbars: thin, dark, rounded. Replaces the bright default. -->
     <Style TargetType="ScrollBar">
@@ -57,11 +95,13 @@
 
     <!-- Default button: quiet card color, lifts a step on hover. -->
     <Style TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="18,9" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,8,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -73,7 +113,8 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="8"
                             Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -91,7 +132,7 @@
     <!-- Main action button. -->
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Foreground" Value="{StaticResource BgBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Template">
@@ -127,28 +168,33 @@
     </Style>
 
     <Style x:Key="NavActive" TargetType="Button" BasedOn="{StaticResource NavButton}">
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Background" Value="{StaticResource ActiveNavBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <!-- Checkbox: a rounded box. When ticked it fills with the accent color and shows Windows' own check mark. -->
     <Style TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <BulletDecorator Background="Transparent">
-                        <BulletDecorator.Bullet>
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                             <Border x:Name="Box" Width="20" Height="20" CornerRadius="6"
                                     BorderThickness="1.5" BorderBrush="{StaticResource BoxLineBrush}"
-                                    Background="Transparent">
+                                    Background="Transparent" VerticalAlignment="Center" HorizontalAlignment="Left">
                                 <TextBlock x:Name="Tick" Text="&#xE73E;"
                                            FontFamily="Segoe MDL2 Assets" FontSize="11"
-                                           Foreground="White" Visibility="Collapsed"
+                                           Foreground="{StaticResource BgBrush}" Visibility="Collapsed"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                        </BulletDecorator.Bullet>
-                    </BulletDecorator>
+                        <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
@@ -166,6 +212,7 @@
 
     <!-- Radio button: a ring with a dot when chosen. -->
     <Style TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
@@ -204,8 +251,8 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
             </Trigger>
-            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+            <DataTrigger Binding="{Binding IsPending}" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource PendingBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>

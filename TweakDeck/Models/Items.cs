@@ -13,6 +13,7 @@ public abstract class SelectableItem : INotifyPropertyChanged
     public string Title { get; protected set; } = "";
     public string Description { get; protected set; } = "";
     public string Badge { get; protected set; } = "";
+    public virtual bool IsPending => false;
 
     public bool IsSelected
     {
@@ -27,7 +28,7 @@ public abstract class SelectableItem : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler PropertyChanged;
 
-    protected void OnPropertyChanged([CallerMemberName] string name = null)
+    protected virtual void OnPropertyChanged([CallerMemberName] string name = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
@@ -36,6 +37,8 @@ public abstract class SelectableItem : INotifyPropertyChanged
 public sealed class TweakItem : SelectableItem
 {
     public TweakDef Def { get; }
+    public bool IsCurrentOn { get; private set; }
+    public override bool IsPending => IsSelected != IsCurrentOn;
 
     public TweakItem(TweakDef def)
     {
@@ -43,7 +46,21 @@ public sealed class TweakItem : SelectableItem
         Title = def.Name;
         Description = def.Description;
         Badge = def.Category;
-        IsSelected = def.IsOn();   // start with the setting's current state
+        IsSelected = IsCurrentOn = def.IsOn();
+    }
+
+    public void RefreshState(bool resetSelection = false)
+    {
+        IsCurrentOn = Def.IsOn();
+        if (resetSelection) IsSelected = IsCurrentOn;
+        OnPropertyChanged(nameof(IsCurrentOn));
+    }
+
+    protected override void OnPropertyChanged(string name)
+    {
+        base.OnPropertyChanged(name);
+        if (name is nameof(IsSelected) or nameof(IsCurrentOn))
+            base.OnPropertyChanged(nameof(IsPending));
     }
 }
 

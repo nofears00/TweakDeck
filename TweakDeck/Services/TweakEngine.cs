@@ -19,7 +19,11 @@ public static class TweakEngine
             try
             {
                 bool current = item.Def.IsOn();
-                if (item.IsSelected == current) continue;
+                if (item.IsSelected == current)
+                {
+                    item.RefreshState();
+                    continue;
+                }
 
                 if (!backup.ContainsKey(item.Def.Name))
                 {
@@ -37,6 +41,12 @@ public static class TweakEngine
                 }
 
                 item.Def.Set(item.IsSelected);
+                item.RefreshState();
+                if (item.IsPending)
+                {
+                    failed++;
+                    continue;
+                }
                 changed++;
             }
             catch (Exception)
@@ -68,7 +78,7 @@ public static class TweakEngine
                 else
                     item.Def.RestoreOriginal(original);
 
-                item.IsSelected = item.Def.IsOn();
+                item.RefreshState(resetSelection: true);
             }
             catch (Exception)
             {

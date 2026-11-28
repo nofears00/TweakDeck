@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using TweakDeck.Data;
 using TweakDeck.Models;
@@ -12,18 +12,18 @@ namespace TweakDeck;
 public partial class MainWindow : Window
 {
     // The list on screen. Each page fills it with its own kind of item.
-    private readonly ObservableCollection<SelectableItem> _shown = new();
+    private List<SelectableItem> _shown = new();
 
     private readonly List<TweakItem> _tweaks;
     private readonly List<AppItem> _apps;
+    private ListCollectionView _view;
 
     private string _page = "tweaks";
+    private bool _busy;
 
     public MainWindow()
     {
         InitializeComponent();
-        ItemList.ItemsSource = _shown;
-
         _tweaks = Tweaks.All.Select(t => new TweakItem(t)).ToList();
         _apps = AppCatalog.All.Select(a => new AppItem(a)).ToList();
 
@@ -40,6 +40,8 @@ public partial class MainWindow : Window
     private void ShowPage(string page)
     {
         _page = page;
+        SearchBox.Clear();
+        ResultsScroll.ScrollToTop();
 
         foreach (var (button, key) in new[]
         {
@@ -55,6 +57,8 @@ public partial class MainWindow : Window
         SecondaryButton.Visibility = page == "tweaks" || page == "uninstall"
             ? Visibility.Visible : Visibility.Collapsed;
         SecondaryButton.Content = page == "uninstall" ? "Refresh list" : "Undo all";
+        SelectVisibleButton.Visibility = page == "tweaks" ? Visibility.Collapsed : Visibility.Visible;
+        ClearButton.Content = page == "tweaks" ? "Discard edits" : "Clear visible";
 
         StatusText.Text = "";
 
@@ -63,7 +67,7 @@ public partial class MainWindow : Window
 
             case "tweaks":
                 SetPage("Tweaks",
-                        "Ticked means on. Apply writes the changes. Some tweaks need Explorer restarted to show.",
+                        "Choose which Windows settings to turn on or off. Review the changes before applying.",
                         "Apply tweaks");
                 Fill(_tweaks);
                 break;
@@ -100,26 +104,66 @@ public partial class MainWindow : Window
 
     private void Fill(IEnumerable<SelectableItem> items)
     {
-        _shown.Clear();
-        foreach (var item in items)
-        {
-            item.PropertyChanged -= Item_Changed;
-            item.PropertyChanged += Item_Changed;
-            _shown.Add(item);
-        }
+        foreach (var item in _shown) item.PropertyChanged -= Item_Changed;
+        _shown = items.ToList();
+        foreach (var item in _shown) item.PropertyChanged += Item_Changed;
+
+        _view = new ListCollectionView(_shown) { Filter = MatchesSearch };
+        ItemList.ItemsSource = _view;
         UpdateCount();
     }
 
-    // Keeps the "X of Y selected" label up to date as boxes are ticked.
+    private bool MatchesSearch(object value)
+    {
+        var item = (SelectableItem)value;
+        return SearchBox.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
+            item.Title.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+            item.Description.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+            item.Badge.Contains(word, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void Search_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_view == null) return;
+        _view.Refresh();
+        ResultsScroll.ScrollToTop();
+        UpdateCount();
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocusWithin)
+        {
+            SearchBox.Clear();
+            e.Handled = true;
+        }
+    }
+
     private void Item_Changed(object sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SelectableItem.IsSelected)) UpdateCount();
+        if (e.PropertyName is nameof(SelectableItem.IsSelected) or nameof(TweakItem.IsCurrentOn))
+            UpdateCount();
     }
 
     private void UpdateCount()
     {
-        int selected = _shown.Count(i => i.IsSelected);
-        CountText.Text = $"{selected} of {_shown.Count} selected";
+        int visible = _view.Count;
+        int queued = _page == "tweaks"
+            ? _tweaks.Count(item => item.IsPending)
+            : _shown.Count(item => item.IsSelected);
+        CountText.Text = visible == _shown.Count ? $"{visible} items" : $"{visible} of {_shown.Count} items";
+        QueueText.Text = _page == "tweaks" ? $"{queued} pending" : $"{queued} selected";
+        EmptyText.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text = _shown.Count == 0 ? "No items to show." : "No results. Try a different search.";
+        ActionButton.IsEnabled = !_busy && queued > 0;
+        ClearButton.IsEnabled = !_busy && queued > 0;
+        SelectVisibleButton.IsEnabled = !_busy && visible > 0;
     }
 
     /* ---------- Buttons ---------- */
@@ -164,12 +208,19 @@ public partial class MainWindow : Window
 
     private void SelectAll_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var item in _shown) item.IsSelected = true;
+        foreach (SelectableItem item in _view) item.IsSelected = true;
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var item in _shown) item.IsSelected = false;
+        if (_page == "tweaks")
+        {
+            foreach (var item in _tweaks) item.IsSelected = item.IsCurrentOn;
+        }
+        else
+        {
+            foreach (SelectableItem item in _view) item.IsSelected = false;
+        }
     }
 
     /* ---------- Actions ---------- */
@@ -177,7 +228,16 @@ public partial class MainWindow : Window
 
     private void ApplyTweaks()
     {
-        var (changed, failed) = TweakEngine.Apply(_tweaks);
+        var pending = _tweaks.Where(item => item.IsPending).ToArray();
+        if (pending.Length == 0) return;
+
+        string changes = string.Join(Environment.NewLine,
+            pending.Select(item => $"{(item.IsSelected ? "On" : "Off")}   {item.Title}"));
+        var answer = MessageBox.Show(this, changes, "Review Windows changes",
+            MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+        if (answer != MessageBoxResult.OK) return;
+
+        var (changed, failed) = TweakEngine.Apply(pending);
 
         if (failed > 0)
             StatusText.Text = $"{changed} change(s) made, {failed} failed. Make sure TweakDeck is running as administrator.";
@@ -262,8 +322,12 @@ public partial class MainWindow : Window
 
     private void SetBusy(bool busy)
     {
-        ActionButton.IsEnabled = !busy;
+        _busy = busy;
+        Sidebar.IsEnabled = !busy;
+        ItemList.IsEnabled = !busy;
+        SearchBox.IsEnabled = !busy;
         SecondaryButton.IsEnabled = !busy;
+        UpdateCount();
         Cursor = busy ? Cursors.Wait : null;
     }
 }

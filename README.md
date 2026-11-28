@@ -4,8 +4,9 @@ Set up a fresh Windows PC. Apply tweaks, install apps, remove Windows bloat, and
 
 ## What it does
 
-- **Tweaks**: 20 Windows settings with checkboxes. Ticked means on.
-  Apply makes the settings match the boxes. Undo all restores what they were before.
+- **Tweaks**: Windows settings with checkboxes. Ticked means on.
+  Review and apply just the pending edits. Undo all restores the settings TweakDeck previously changed.
+- **Search**: press Ctrl+F on any page. App selections stay queued if you filter them out of view.
 - **Install apps**: pick apps and install them with winget or Chocolatey.
   Each install runs in its own window. Chocolatey is installed for you if it's missing.
 - **Uninstall apps**: lists installed programs and runs each one's own uninstaller.
