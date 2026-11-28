@@ -9,7 +9,6 @@
     <AssemblyName>TweakDeck</AssemblyName>
     <RootNamespace>TweakDeck</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
 </Project>
