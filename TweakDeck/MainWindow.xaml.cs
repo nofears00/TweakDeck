@@ -25,9 +25,10 @@ public partial class MainWindow : Window
     private bool _playedEntrance;
     private bool _checkedOnStartup;
 
-    public MainWindow()
+    public MainWindow(bool skipStartupUpdate = false)
     {
         InitializeComponent();
+        _checkedOnStartup = skipStartupUpdate;
         _tweaks = Tweaks.All.Where(t => Environment.OSVersion.Version.Build >= t.MinimumWindowsBuild)
             .Select(t => new TweakItem(t)).ToList();
         _apps = AppCatalog.All.Select(a => new AppItem(a)).ToList();
@@ -77,10 +78,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            bool installed = Updates.IsInstalled();
-            string prompt = installed
-                ? $"Install TweakDeck {release.Name}? TweakDeck will close and discard pending selections to run Setup."
-                : $"Download TweakDeck {release.Name} as a portable ZIP?";
+            string prompt = $"Update to TweakDeck {release.Name}? TweakDeck will restart after applying the update. Pending selections will be cleared.";
             var answer = MessageBox.Show(this, prompt, "TweakDeck update",
                 MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes)
@@ -92,15 +90,14 @@ public partial class MainWindow : Window
             downloading = true;
             SetBusy(true);
             StatusText.Text = "Downloading and verifying the update…";
-            await Updates.OpenDownloadAsync(release, installed);
-            if (installed) Close();
-            else StatusText.Text = "Portable ZIP downloaded. Extract it to use the new version.";
+            await Updates.DownloadAndStartAsync(release);
+            Close();
         }
         catch (Exception ex)
         {
             if ((manual || downloading) && IsLoaded)
             {
-                StatusText.Text = downloading ? "Could not open the verified update." : "Could not check for updates.";
+                StatusText.Text = downloading ? "Could not start the verified update." : "Could not check for updates.";
                 StatusText.ToolTip = ex.Message;
             }
         }

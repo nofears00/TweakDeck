@@ -19,8 +19,9 @@ TweakDeck asks for administrator rights when it starts, because installs and som
 
 Run `TweakDeck-Setup.exe` for a Start menu shortcut and Windows uninstall entry, or extract
 `TweakDeck-Portable.zip` and run `TweakDeck.exe`. Both builds check for updates at launch and offer
-a manual **Check for updates** button. TweakDeck verifies the signed update details and download
-checksum before it opens Setup or shows the portable ZIP. Installed updates run through Setup.
+a manual **Check for updates** button. After you approve an update, TweakDeck verifies the signed
+release and download checksum, applies the update in the background, and reopens. Installed
+builds use silent Setup. Portable builds replace the executable in its current folder.
 
 ## Build
 

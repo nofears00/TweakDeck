@@ -10,12 +10,16 @@ namespace TweakDeck.Services;
 
 internal sealed record UpdateAsset(long Size, string Sha256);
 internal sealed record UpdateRelease(string Version, string Name, UpdateAsset Setup, UpdateAsset Portable);
+internal sealed record VerifiedUpdate(UpdateRelease Release, byte[] Manifest)
+{
+    public string Name => Release.Name;
+}
 
 internal static class Updates
 {
     private const string PublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEyOe56otWutLy+oxi68GpSOG73Ixb32NaR/04ViRUmNoiNV9Ca1/YSy5IKev8isp1tmBJTAFgQC1Y9fCwuHg4wQ==";
-    private const int ManifestLimit = 16 * 1024;
-    private const long AssetLimit = 512 * 1024 * 1024;
+    internal const int ManifestLimit = 16 * 1024;
+    internal const long AssetLimit = 512 * 1024 * 1024;
     private static readonly Uri Feed = new("https://api.nofears.hu/tweakdeck-updates/");
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
@@ -24,22 +28,22 @@ internal static class Updates
     };
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static bool IsInstalled()
+    internal static bool IsInstalled(string executable)
     {
         using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\TweakDeck");
         return key?.GetValue("InstallPath") is string location &&
                string.Equals(Path.TrimEndingDirectorySeparator(location),
-                   Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase);
+                   Path.GetDirectoryName(executable), StringComparison.OrdinalIgnoreCase);
     }
 
-    public static async Task<UpdateRelease> CheckAsync()
+    public static async Task<VerifiedUpdate> CheckAsync()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
         var envelope = await Client.GetByteArrayAsync(new Uri(Feed, "latest.json"), timeout.Token)
             .ConfigureAwait(false);
         var release = ReadManifest(envelope);
         var current = typeof(Updates).Assembly.GetName().Version;
-        return Version.Parse(release.Version) > current ? release : null;
+        return Version.Parse(release.Version) > current ? new(release, envelope) : null;
     }
 
     internal static UpdateRelease ReadManifest(byte[] envelope)
@@ -65,12 +69,17 @@ internal static class Updates
         asset != null && asset.Size is > 0 and <= AssetLimit && asset.Sha256 != null &&
         Regex.IsMatch(asset.Sha256, @"\A[0-9a-fA-F]{64}\z");
 
-    public static async Task OpenDownloadAsync(UpdateRelease release, bool installed)
+    public static async Task DownloadAndStartAsync(VerifiedUpdate update)
     {
+        string executable = Environment.ProcessPath;
+        bool installed = IsInstalled(executable);
+        var release = update.Release;
         string filename = installed ? $"TweakDeck-Setup-{release.Version}.exe" : $"TweakDeck-Portable-{release.Version}.zip";
         var asset = installed ? release.Setup : release.Portable;
-        string folder = Directory.CreateTempSubdirectory("TweakDeck-update-").FullName;
-        string path = Path.Combine(folder, filename);
+        string id = Guid.NewGuid().ToString("N");
+        string folder = UpdateProcess.Folder(id);
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, installed ? "package.exe" : "package.zip");
         bool opened = false;
         try
         {
@@ -88,27 +97,22 @@ internal static class Updates
                 await CopyDownloadAsync(source, target, asset.Size, timeout.Token).ConfigureAwait(false);
             }
 
-            // Deny writes and replacements while validating the finished file and launching it.
             await using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
                 bufferSize: 81920, useAsync: true);
             byte[] hash = await SHA256.HashDataAsync(locked, timeout.Token).ConfigureAwait(false);
             if (locked.Length != asset.Size || !CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(asset.Sha256)))
                 throw new InvalidDataException("The download checksum does not match the signed update.");
 
-            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            string program = installed ? path : Path.Combine(windows, "explorer.exe");
-            var start = new ProcessStartInfo(program) { UseShellExecute = false, WorkingDirectory = windows };
-            if (!installed) start.ArgumentList.Add(folder);
-            using var process = Process.Start(start);
-            if (process == null) throw new InvalidOperationException("Windows did not open the verified download.");
+            await File.WriteAllBytesAsync(Path.Combine(folder, "manifest.json"), update.Manifest, timeout.Token)
+                .ConfigureAwait(false);
+            await Task.Run(() => UpdateProcess.Start(executable, id)).ConfigureAwait(false);
             opened = true;
         }
         finally
         {
             if (!opened)
             {
-                File.Delete(path);
-                Directory.Delete(folder);
+                UpdateProcess.Clean(id);
             }
         }
     }

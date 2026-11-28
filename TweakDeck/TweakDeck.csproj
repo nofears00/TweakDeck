@@ -7,8 +7,8 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TweakDeck</AssemblyName>
-    <Version>0.1.0-beta.2</Version>
-    <AssemblyVersion>0.1.0.2</AssemblyVersion>
+    <Version>0.1.0-beta.3</Version>
+    <AssemblyVersion>0.1.0.3</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <RootNamespace>TweakDeck</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
