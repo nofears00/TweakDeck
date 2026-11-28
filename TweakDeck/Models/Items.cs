@@ -74,7 +74,7 @@ public sealed class AppItem : SelectableItem
     {
         Def = def;
         Title = def.Name;
-        Description = $"winget: {def.Winget}    choco: {(def.Choco ?? "not listed")}";
+        Description = def.Choco == null ? $"WinGet only: {def.Winget}" : $"winget: {def.Winget}    choco: {def.Choco}";
         Badge = def.Category;
     }
 }

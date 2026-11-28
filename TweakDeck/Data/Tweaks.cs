@@ -27,6 +27,8 @@ public static class Tweaks
     private const string ClassicMenuKey = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
     private const string PolicySystemKey = @"SOFTWARE\Policies\Microsoft\Windows\System";
     private const string PolicyDataKey = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
+    private const string ExplorerPolicyKey = @"Software\Policies\Microsoft\Windows\Explorer";
+    private const string ExplorerRestrictionsKey = @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer";
     private const string FileSystemKey = @"SYSTEM\CurrentControlSet\Control\FileSystem";
     private const string PowerKey = @"SYSTEM\CurrentControlSet\Control\Power";
 
@@ -46,6 +48,16 @@ public static class Tweaks
               Registry.CurrentUser, ExplorerKey, "PersistBrowsers", on: 1, off: 0),
         Dword("Show file type on thumbnails", "Add a file-type icon to File Explorer thumbnails", "Files",
               Registry.CurrentUser, ExplorerKey, "ShowTypeOverlay", on: 1, off: 0, defaultValue: 1),
+        Dword("Confirm file deletion", "Ask before moving files to the Recycle Bin", "Files",
+              Registry.CurrentUser, ExplorerRestrictionsKey, "ConfirmFileDelete", on: 1, off: 0),
+        Dword("Use icons on network folders", "Skip thumbnail previews when browsing shared folders", "Files",
+              Registry.CurrentUser, ExplorerRestrictionsKey, "DisableThumbnailsOnNetworkFolders", on: 1, off: 0),
+        Dword("Skip thumbnail cache on network shares", "Prevent Explorer from creating Thumbs.db files on shared folders", "Files",
+              Registry.CurrentUser, ExplorerPolicyKey, "DisableThumbsDBOnNetworkFolders", on: 1, off: 0),
+        Dword("Use icons instead of thumbnails", "Display file icons in local and network folders", "Files",
+              Registry.CurrentUser, ExplorerRestrictionsKey, "DisableThumbnails", on: 1, off: 0),
+        Dword("Hide new app association alerts", "Skip alerts when an installed app can open a known file type", "Files",
+              Registry.LocalMachine, ExplorerPolicyKey, "NoNewAppAlert", on: 1, off: 0),
 
         // Taskbar
         Dword("Centered taskbar icons", "Windows 11 style: icons sit in the middle", "Taskbar",
@@ -73,6 +85,8 @@ public static class Tweaks
               Registry.CurrentUser, PersonalizeKey, "SystemUsesLightTheme", on: 0, off: 1),
         Dword("Turn off transparency effects", "Makes the taskbar and Start menu solid (can help slower PCs)", "Look",
               Registry.CurrentUser, PersonalizeKey, "EnableTransparency", on: 0, off: 1),
+        Dword("Turn off title bar shake", "Keep other windows open when you shake a window by its title bar", "Look",
+              Registry.CurrentUser, ExplorerPolicyKey, "NoWindowMinimizingShortcuts", on: 1, off: 0),
 
         // Privacy
         Dword("Turn off advertising ID", "Stops apps from using an advertising tracking ID", "Privacy",
@@ -81,6 +95,10 @@ public static class Tweaks
               Registry.CurrentUser, SearchKey, "BingSearchEnabled", on: 0, off: 1),
         Dword("Hide recent items", "Hide recent files in Start, File Explorer Home, and jump lists", "Privacy",
               Registry.CurrentUser, ExplorerKey, "Start_TrackDocs", on: 0, off: 1),
+        Dword("Stop saving Explorer searches", "Turn off recent-query suggestions and stop recording new queries", "Privacy",
+              Registry.CurrentUser, ExplorerPolicyKey, "DisableSearchBoxSuggestions", on: 1, off: 0),
+        Dword("Stop recording recent documents", "Prevent Windows from adding newly opened documents to Recent Items", "Privacy",
+              Registry.CurrentUser, ExplorerRestrictionsKey, "NoRecentDocsHistory", on: 1, off: 0),
         Dword("Hide Start account prompts", "Hide account notifications in the Start menu", "Privacy",
               Registry.CurrentUser, ExplorerKey, "Start_AccountNotifications",
               on: 0, off: 1, minimumWindowsBuild: 22631),

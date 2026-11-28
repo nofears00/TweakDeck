@@ -5,6 +5,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Microsoft.Win32;
 using TweakDeck.Data;
 using TweakDeck.Models;
 using TweakDeck.Services;
@@ -31,10 +32,7 @@ public partial class MainWindow : Window
         _checkedOnStartup = skipStartupUpdate;
         _tweaks = Tweaks.All.Where(t => Environment.OSVersion.Version.Build >= t.MinimumWindowsBuild)
             .Select(t => new TweakItem(t)).ToList();
-        _apps = AppCatalog.All.Select(a => new AppItem(a)).ToList();
-        CategoryFilters.ItemsSource = _tweaks.Select(t => t.Badge).Distinct().Prepend("All");
-        CategoryFilters.SelectedIndex = 0;
-
+        _apps = AppCatalog.All.OrderBy(a => a.Category).ThenBy(a => a.Name).Select(a => new AppItem(a)).ToList();
         ShowPage("tweaks");
     }
 
@@ -136,7 +134,15 @@ public partial class MainWindow : Window
 
         bool isTweaks = page == "tweaks";
         SourcePanel.Visibility = page == "apps" ? Visibility.Visible : Visibility.Collapsed;
-        CategoryFilters.Visibility = isTweaks ? Visibility.Visible : Visibility.Collapsed;
+        bool hasCategories = page is "tweaks" or "apps";
+        CategoryFilters.Visibility = hasCategories ? Visibility.Visible : Visibility.Collapsed;
+        SetupFileActions.Visibility = CategoryFilters.Visibility;
+        if (hasCategories)
+        {
+            IEnumerable<SelectableItem> items = isTweaks ? _tweaks : _apps;
+            CategoryFilters.ItemsSource = items.Select(item => item.Badge).Distinct().Prepend("All").ToArray();
+            CategoryFilters.SelectedIndex = 0;
+        }
         ExtraButton.Visibility = isTweaks ? Visibility.Visible : Visibility.Collapsed;
         SecondaryButton.Visibility = page is "tweaks" or "uninstall" or "debloat"
             ? Visibility.Visible : Visibility.Collapsed;
@@ -200,7 +206,7 @@ public partial class MainWindow : Window
     private bool MatchesSearch(object value)
     {
         var item = (SelectableItem)value;
-        if (_page == "tweaks" && CategoryFilters.SelectedIndex > 0 &&
+        if (_page is "tweaks" or "apps" && CategoryFilters.SelectedIndex > 0 &&
             !Equals(item.Badge, CategoryFilters.SelectedItem)) return false;
 
         return SearchBox.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
@@ -324,6 +330,76 @@ public partial class MainWindow : Window
     private void ClearQueue_Click(object sender, RoutedEventArgs e)
     {
         foreach (var item in _shown) RemoveFromQueue(item);
+    }
+
+    private const string SetupFileFilter = "TweakDeck setup (*.tweakdeck.json)|*.tweakdeck.json";
+
+    private void SaveSetup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        StatusText.ToolTip = null;
+        var tweaks = _tweaks.Where(item => item.IsPending).ToDictionary(item => item.Def.Name, item => item.IsSelected);
+        var apps = _apps.Where(item => item.IsSelected).Select(item => item.Def.Winget).ToArray();
+        if (tweaks.Count == 0 && apps.Length == 0)
+        {
+            StatusText.Text = "Queue a tweak or app before saving a setup.";
+            return;
+        }
+
+        var dialog = new SaveFileDialog { Filter = SetupFileFilter, DefaultExt = ".tweakdeck.json", FileName = "My setup.tweakdeck.json" };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            SetupFiles.Write(dialog.FileName, tweaks, apps);
+            StatusText.Text = $"Saved {tweaks.Count} tweak changes and {apps.Length} apps.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Could not save the setup file.";
+            StatusText.ToolTip = ex.Message;
+        }
+    }
+
+    private void LoadSetup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        var dialog = new OpenFileDialog { Filter = SetupFileFilter };
+        if (dialog.ShowDialog(this) != true) return;
+        StatusText.ToolTip = null;
+        try
+        {
+            var setup = SetupFiles.Read(dialog.FileName);
+            var tweakNames = _tweaks.ToDictionary(item => item.Def.Name);
+            var appIds = _apps.ToDictionary(item => item.Def.Winget, StringComparer.OrdinalIgnoreCase);
+            int unavailable = 0, changes = 0, apps = 0;
+            foreach (var (name, enabled) in setup.Tweaks)
+            {
+                if (!tweakNames.TryGetValue(name, out var tweak))
+                {
+                    unavailable++;
+                    continue;
+                }
+                tweak.IsSelected = enabled;
+                if (tweak.IsPending) changes++;
+            }
+            foreach (string id in setup.Apps.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!appIds.TryGetValue(id, out var app))
+                {
+                    unavailable++;
+                    continue;
+                }
+                app.IsSelected = true;
+                apps++;
+            }
+            StatusText.Text = $"Loaded {changes} pending tweaks and {apps} selected apps."
+                + (unavailable > 0 ? $" {unavailable} unavailable entries skipped." : "");
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Could not load the setup file.";
+            StatusText.ToolTip = ex.Message;
+        }
     }
 
     private void RemoveQueued_Click(object sender, RoutedEventArgs e)
@@ -556,6 +632,7 @@ public partial class MainWindow : Window
     {
         _busy = busy;
         Sidebar.IsEnabled = !busy;
+        SetupFileActions.IsEnabled = !busy;
         ItemList.IsEnabled = !busy;
         ReviewItems.IsEnabled = !busy;
         SearchBox.IsEnabled = !busy;

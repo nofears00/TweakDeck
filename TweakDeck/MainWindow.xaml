@@ -144,7 +144,7 @@
                     </Grid>
 
                     <ListBox x:Name="CategoryFilters" Grid.Row="1" Margin="0,0,0,8"
-                             AutomationProperties.Name="Tweak category"
+                             AutomationProperties.Name="Category"
                              Background="Transparent" BorderThickness="0" Padding="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ItemContainerStyle="{StaticResource CategoryFilter}" SelectionChanged="Category_Changed">
@@ -268,6 +268,12 @@
                         </Grid>
 
                         <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                            <UniformGrid x:Name="SetupFileActions" Columns="2" Margin="0,0,0,7">
+                                <Button Content="Load setup" Click="LoadSetup_Click" Margin="0,0,3,0"
+                                        ToolTip="Add tweaks and apps from a TweakDeck setup file to the queues" />
+                                <Button Content="Save setup" Click="SaveSetup_Click" Margin="3,0,0,0"
+                                        ToolTip="Save pending tweaks and selected apps to a file" />
+                            </UniformGrid>
                             <TextBlock x:Name="RestartNote" Text="Explorer restarts on apply."
                                        Foreground="{StaticResource MutedBrush}" FontSize="13"
                                        TextWrapping="Wrap" Margin="0,0,0,7" />

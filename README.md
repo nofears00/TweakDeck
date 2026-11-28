@@ -23,6 +23,14 @@ a manual **Check for updates** button. After you approve an update, TweakDeck ve
 release and download checksum, applies the update in the background, and reopens. Installed
 builds use silent Setup. Portable builds replace the executable in its current folder.
 
+## Setup files
+
+Use **Save setup** on the Tweaks or Install apps page to save pending tweak directions and selected
+apps into one `.tweakdeck.json` file. **Load setup** adds supported entries to their queues for review,
+with unavailable entries skipped. Review the Tweaks and Install apps queues before running either.
+The Creator, Developer, and Everyday files in [configs](configs/) are ready to load. Use WinGet for
+sample configurations containing WinGet-only apps.
+
 ## Build
 
 Double-click `build.bat`. It does the following:

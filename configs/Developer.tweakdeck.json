@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "tweaks": {
+    "Show file extensions": true,
+    "Show hidden files": true,
+    "Open Explorer to This PC": true,
+    "Long file paths": true
+  },
+  "apps": [
+    "Git.Git",
+    "Microsoft.VisualStudioCode",
+    "Microsoft.WindowsTerminal",
+    "Microsoft.PowerShell",
+    "Python.Python.3.12",
+    "OpenJS.NodeJS.LTS"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "tweaks": {
+    "Show file extensions": true,
+    "Open Explorer to This PC": true,
+    "Show file type on thumbnails": true,
+    "Turn off title bar shake": true
+  },
+  "apps": [
+    "OBSProject.OBSStudio",
+    "Audacity.Audacity",
+    "HandBrake.HandBrake",
+    "KDE.Krita",
+    "ShareX.ShareX"
+  ]
+}

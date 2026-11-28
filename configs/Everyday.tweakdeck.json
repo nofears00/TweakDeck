@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "tweaks": {
+    "Show file extensions": true,
+    "Confirm file deletion": true,
+    "Hide cloud storage tips": true,
+    "Stop saving Explorer searches": true
+  },
+  "apps": [
+    "Mozilla.Firefox",
+    "7zip.7zip",
+    "VideoLAN.VLC",
+    "LocalSend.LocalSend",
+    "SumatraPDF.SumatraPDF"
+  ]
+}
