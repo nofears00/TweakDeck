@@ -4,8 +4,8 @@ Set up a fresh Windows PC. Apply tweaks, install apps, remove Windows bloat, and
 
 ## What it does
 
-- **Tweaks**: Windows settings with checkboxes. Ticked means on.
-  Review and apply just the pending edits. Undo all restores the settings TweakDeck previously changed.
+- **Tweaks**: Toggle Windows settings and review the pending list. Choose **Apply tweaks** to save
+  the changes and automatically restart File Explorer. **Undo tweaks** restores the previous settings.
 - **Search**: press Ctrl+F on any page. App selections stay queued if you filter them out of view.
 - **Install apps**: queue apps for winget or Chocolatey and see the results in the install window.
   Chocolatey is installed for you if it's missing.
@@ -28,6 +28,5 @@ If you use Visual Studio instead, open `TweakDeck/TweakDeck.csproj` and press F5
 
 ## Notes
 
-- Restart Explorer after tweaks so you can see them. The button is on the Tweaks page.
+- Use **Restart Explorer** after undoing tweaks if Windows still shows the applied settings.
 - Some tweaks only change things for your own account. Others change system settings, which is why the app asks for admin.
-- The old C version is in `legacy-c/` for reference.

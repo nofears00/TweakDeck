@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using TweakDeck.Data;
 using TweakDeck.Models;
 using TweakDeck.Services;
@@ -20,6 +22,7 @@ public partial class MainWindow : Window
 
     private string _page = "tweaks";
     private bool _busy;
+    private bool _playedEntrance;
 
     public MainWindow()
     {
@@ -28,6 +31,20 @@ public partial class MainWindow : Window
         _apps = AppCatalog.All.Select(a => new AppItem(a)).ToList();
 
         ShowPage("tweaks");
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_playedEntrance || !SystemParameters.ClientAreaAnimation) return;
+
+        _playedEntrance = true;
+        var offset = new TranslateTransform();
+        PageHeader.RenderTransform = offset;
+        offset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(200))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop,
+        });
     }
 
     /* ---------- Navigation ---------- */
@@ -56,13 +73,16 @@ public partial class MainWindow : Window
             button.Style = (Style)FindResource(key == page ? "NavActive" : "NavButton");
         }
 
+        bool isTweaks = page == "tweaks";
         SourcePanel.Visibility = page == "apps" ? Visibility.Visible : Visibility.Collapsed;
-        ExtraButton.Visibility = page == "tweaks" ? Visibility.Visible : Visibility.Collapsed;
+        ExtraButton.Visibility = isTweaks ? Visibility.Visible : Visibility.Collapsed;
         SecondaryButton.Visibility = page is "tweaks" or "uninstall" or "debloat"
             ? Visibility.Visible : Visibility.Collapsed;
-        SecondaryButton.Content = page == "tweaks" ? "Undo all" : "Refresh list";
-        SelectVisibleButton.Visibility = page == "tweaks" ? Visibility.Collapsed : Visibility.Visible;
-        ClearButton.Content = page == "tweaks" ? "Discard edits" : "Clear visible";
+        SecondaryButton.Content = isTweaks ? "Undo tweaks" : "Refresh list";
+        SelectVisibleButton.Visibility = isTweaks ? Visibility.Collapsed : Visibility.Visible;
+        ClearVisibleButton.Visibility = SelectVisibleButton.Visibility;
+        RestartNote.Visibility = ExtraButton.Visibility;
+        ClearButton.Content = isTweaks ? "Discard edits" : "Clear queue";
 
         StatusText.Text = "";
         StatusText.ToolTip = null;
@@ -71,39 +91,36 @@ public partial class MainWindow : Window
         {
 
             case "tweaks":
-                SetPage("Tweaks",
-                        "Choose which Windows settings to turn on or off. Review the changes before applying.",
-                        "Apply tweaks");
+                SetPage("Windows tweaks", "Change Windows settings for File Explorer, the taskbar, and more.",
+                        "Pending changes", "Apply tweaks");
                 Fill(_tweaks);
                 break;
 
             case "apps":
-                SetPage("Install apps",
-                        "Queue your apps and follow the results in the install window.",
-                        "Install selected");
+                SetPage("Install apps", "Pick apps to install in one batch.",
+                        "Install queue", "Install selected");
                 Fill(_apps);
                 break;
 
             case "uninstall":
-                SetPage("Uninstall apps",
-                        "Programs installed on this PC. Each ticked program opens its own uninstaller, one after another.",
-                        "Uninstall selected");
+                SetPage("Uninstall apps", "Run the uninstallers for programs on this PC.",
+                        "Uninstall queue", "Uninstall selected");
                 Fill(Array.Empty<SelectableItem>());
                 break;
 
             case "debloat":
-                SetPage("Windows apps",
-                        "Remove selected built-in apps for all users on this PC.",
-                        "Remove selected");
+                SetPage("Windows apps", "Remove built-in Windows apps for all users on this PC.",
+                        "Removal queue", "Remove selected");
                 Fill(Array.Empty<SelectableItem>());
                 break;
         }
     }
 
-    private void SetPage(string title, string subtitle, string actionText)
+    private void SetPage(string title, string subtitle, string reviewTitle, string actionText)
     {
         PageTitle.Text = title;
         PageSubtitle.Text = subtitle;
+        ReviewTitle.Text = reviewTitle;
         ActionButton.Content = actionText;
     }
 
@@ -159,17 +176,21 @@ public partial class MainWindow : Window
     private void UpdateCount()
     {
         int visible = _view.Count;
-        int queued = _page == "tweaks"
-            ? _tweaks.Count(item => item.IsPending)
-            : _shown.Count(item => item.IsSelected);
-        int visibleSelected = _page == "tweaks" ? 0 : _view.Cast<SelectableItem>().Count(item => item.IsSelected);
+        bool isTweaks = _page == "tweaks";
+        var queue = _shown.Where(item => isTweaks ? item.IsPending : item.IsSelected).ToArray();
+        int count = queue.Length;
+        int visibleSelected = isTweaks ? 0 : _view.Cast<SelectableItem>().Count(item => item.IsSelected);
         CountText.Text = visible == _shown.Count ? $"{visible} items" : $"{visible} of {_shown.Count} items";
-        QueueText.Text = _page == "tweaks" ? $"{queued} pending" : $"{queued} selected";
+        QueueText.Text = isTweaks ? $"{count} pending" : $"{count} selected";
+        ReviewItems.ItemsSource = queue;
+        QueueEmpty.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        QueueEmpty.Text = isTweaks ? "Toggle a setting to add it here." : "Select an app to add it here.";
         EmptyText.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = _busy ? "Working…"
             : _shown.Count == 0 ? "No items to show." : "No results. Try a different search.";
-        ActionButton.IsEnabled = !_busy && queued > 0;
-        ClearButton.IsEnabled = !_busy && (_page == "tweaks" ? queued : visibleSelected) > 0;
+        ActionButton.IsEnabled = !_busy && count > 0;
+        ClearButton.IsEnabled = !_busy && count > 0;
+        ClearVisibleButton.IsEnabled = !_busy && visibleSelected > 0;
         SelectVisibleButton.IsEnabled = !_busy && visible > visibleSelected;
     }
 
@@ -183,7 +204,7 @@ public partial class MainWindow : Window
         {
             switch (_page)
             {
-                case "tweaks": ApplyTweaks(); break;
+                case "tweaks": await ApplyTweaks(); break;
                 case "apps": InstallApps(); break;
                 case "uninstall": await UninstallSelected(); break;
                 case "debloat": await RemoveSelectedBloat(); break;
@@ -210,10 +231,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Extra_Click(object sender, RoutedEventArgs e)
+    private async void Extra_Click(object sender, RoutedEventArgs e)
     {
-        Win.RestartExplorer();
-        StatusText.Text = "Explorer restarted.";
+        if (!_busy) await RestartExplorerAsync();
     }
 
     private void SelectAll_Click(object sender, RoutedEventArgs e)
@@ -223,38 +243,61 @@ public partial class MainWindow : Window
 
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
-        if (_page == "tweaks")
-        {
-            foreach (var item in _tweaks) item.IsSelected = item.IsCurrentOn;
-        }
-        else
-        {
-            foreach (SelectableItem item in _view) item.IsSelected = false;
-        }
+        foreach (SelectableItem item in _view) item.IsSelected = false;
+    }
+
+    private void ClearQueue_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in _shown) RemoveFromQueue(item);
+    }
+
+    private void RemoveQueued_Click(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is SelectableItem item) RemoveFromQueue(item);
+    }
+
+    private static void RemoveFromQueue(SelectableItem item)
+    {
+        item.IsSelected = item is TweakItem tweak && tweak.IsCurrentOn;
     }
 
     /* ---------- Actions ---------- */
 
 
-    private void ApplyTweaks()
+    private async Task ApplyTweaks()
     {
         var pending = _tweaks.Where(item => item.IsPending).ToArray();
         if (pending.Length == 0) return;
 
-        string changes = string.Join(Environment.NewLine,
-            pending.Select(item => $"{(item.IsSelected ? "On" : "Off")}   {item.Title}"));
-        var answer = MessageBox.Show(this, changes, "Review Windows changes",
-            MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
-        if (answer != MessageBoxResult.OK) return;
-
         var (changed, failed) = TweakEngine.Apply(pending);
-
-        if (failed > 0)
-            StatusText.Text = $"{changed} change(s) made, {failed} failed. Make sure TweakDeck is running as administrator.";
-        else if (changed == 0)
-            StatusText.Text = "Nothing to change. The settings already match the boxes.";
+        string result = changed == 1 ? "1 change applied." : $"{changed} changes applied.";
+        if (failed > 0) result += $" {failed} failed.";
+        if (changed > 0)
+            await RestartExplorerAsync(result);
         else
-            StatusText.Text = $"{changed} change(s) applied. Click Restart Explorer to see them.";
+            StatusText.Text = failed > 0 ? result : "Windows already matches these settings.";
+    }
+
+    private async Task RestartExplorerAsync(string result = "")
+    {
+        string prefix = string.IsNullOrEmpty(result) ? "" : result + " ";
+        SetBusy(true);
+        StatusText.ToolTip = null;
+        StatusText.Text = prefix + "Restarting Explorer…";
+        try
+        {
+            await Task.Run(Win.RestartExplorer);
+            StatusText.Text = prefix + "Explorer restarted.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = prefix + "Explorer restart failed. Try Restart Explorer again.";
+            StatusText.ToolTip = ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     private void UndoTweaks()
@@ -393,8 +436,11 @@ public partial class MainWindow : Window
         _busy = busy;
         Sidebar.IsEnabled = !busy;
         ItemList.IsEnabled = !busy;
+        ReviewItems.IsEnabled = !busy;
         SearchBox.IsEnabled = !busy;
+        SourcePanel.IsEnabled = !busy;
         SecondaryButton.IsEnabled = !busy;
+        ExtraButton.IsEnabled = !busy;
         UpdateCount();
         Cursor = busy ? Cursors.Wait : null;
     }

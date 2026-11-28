@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 
 namespace TweakDeck.Services;
 
@@ -41,7 +42,11 @@ public static class Win
     // Restarts File Explorer so taskbar and registry changes show up.
     public static void RestartExplorer()
     {
-        Run("taskkill", "/f /im explorer.exe");
-        Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+        using var currentProcess = Process.GetCurrentProcess();
+        int exitCode = Run("taskkill.exe", $"/f /im explorer.exe /fi \"SESSION eq {currentProcess.SessionId}\"");
+        string explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        using var explorer = Process.Start(new ProcessStartInfo(explorerPath) { UseShellExecute = true });
+        if (exitCode != 0)
+            throw new InvalidOperationException($"Taskkill exited with code {exitCode} when stopping Explorer.");
     }
 }

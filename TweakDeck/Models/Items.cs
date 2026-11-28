@@ -13,6 +13,7 @@ public abstract class SelectableItem : INotifyPropertyChanged
     public string Title { get; protected set; } = "";
     public string Description { get; protected set; } = "";
     public string Badge { get; protected set; } = "";
+    public virtual bool IsToggle => false;
     public virtual bool IsPending => false;
 
     public bool IsSelected
@@ -38,6 +39,7 @@ public sealed class TweakItem : SelectableItem
 {
     public TweakDef Def { get; }
     public bool IsCurrentOn { get; private set; }
+    public override bool IsToggle => true;
     public override bool IsPending => IsSelected != IsCurrentOn;
 
     public TweakItem(TweakDef def)
