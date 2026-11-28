@@ -15,6 +15,13 @@ Set up a fresh Windows PC. Apply tweaks, install apps, remove Windows bloat, and
 
 TweakDeck asks for administrator rights when it starts, because installs and some tweaks need them.
 
+## Setup, portable builds, and updates
+
+Run `TweakDeck-Setup.exe` for a Start menu shortcut and Windows uninstall entry, or extract
+`TweakDeck-Portable.zip` and run `TweakDeck.exe`. Both builds check for updates at launch and offer
+a manual **Check for updates** button. TweakDeck verifies the signed update details and download
+checksum before it opens Setup or shows the portable ZIP. Installed updates run through Setup.
+
 ## Build
 
 Double-click `build.bat`. It does the following:
@@ -26,6 +33,13 @@ Double-click `build.bat`. It does the following:
 The first build takes a minute or two. The `.exe` doesn't need .NET installed on the PC it runs on.
 
 If you use Visual Studio instead, open `TweakDeck/TweakDeck.csproj` and press F5. If it won't start, reopen Visual Studio as administrator.
+
+To build both distribution packages with PowerShell 7 and Inno Setup, run
+`pwsh -File installer/Build-Release.ps1 -IsccPath "C:\path\to\ISCC.exe"`.
+For an update, increase both version properties in the project and use
+`installer/New-UpdateManifest.ps1` with the offline signing key encrypted for the release account.
+Upload the versioned installer and ZIP, for example `TweakDeck-Setup-0.1.0.1.exe` and
+`TweakDeck-Portable-0.1.0.1.zip`, then publish `latest.json` last.
 
 ## Notes
 

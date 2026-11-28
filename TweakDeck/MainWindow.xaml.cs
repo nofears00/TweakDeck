@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private string _page = "tweaks";
     private bool _busy;
     private bool _playedEntrance;
+    private bool _checkedOnStartup;
 
     public MainWindow()
     {
@@ -48,6 +49,66 @@ public partial class MainWindow : Window
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.Stop,
         });
+    }
+
+    private async void Window_ContentRendered(object sender, EventArgs e)
+    {
+        if (_checkedOnStartup) return;
+        _checkedOnStartup = true;
+        await CheckUpdatesAsync(manual: false);
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) =>
+        await CheckUpdatesAsync(manual: true);
+
+    private async Task CheckUpdatesAsync(bool manual)
+    {
+        if (!UpdateButton.IsEnabled || _busy) return;
+        UpdateButton.IsEnabled = false;
+        bool downloading = false;
+        try
+        {
+            if (manual) StatusText.Text = "Checking for updates…";
+            var release = await Updates.CheckAsync();
+            if (_busy || !IsLoaded) return;
+            if (release == null)
+            {
+                if (manual) StatusText.Text = "TweakDeck is up to date.";
+                return;
+            }
+
+            bool installed = Updates.IsInstalled();
+            string prompt = installed
+                ? $"Install TweakDeck {release.Name}? TweakDeck will close and discard pending selections to run Setup."
+                : $"Download TweakDeck {release.Name} as a portable ZIP?";
+            var answer = MessageBox.Show(this, prompt, "TweakDeck update",
+                MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes)
+            {
+                if (manual) StatusText.Text = $"TweakDeck {release.Name} is available.";
+                return;
+            }
+
+            downloading = true;
+            SetBusy(true);
+            StatusText.Text = "Downloading and verifying the update…";
+            await Updates.OpenDownloadAsync(release, installed);
+            if (installed) Close();
+            else StatusText.Text = "Portable ZIP downloaded. Extract it to use the new version.";
+        }
+        catch (Exception ex)
+        {
+            if ((manual || downloading) && IsLoaded)
+            {
+                StatusText.Text = downloading ? "Could not open the verified update." : "Could not check for updates.";
+                StatusText.ToolTip = ex.Message;
+            }
+        }
+        finally
+        {
+            UpdateButton.IsEnabled = true;
+            if (downloading) SetBusy(false);
+        }
     }
 
     /* ---------- Navigation ---------- */

@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
-        PreviewKeyDown="Window_PreviewKeyDown" Loaded="Window_Loaded">
+        PreviewKeyDown="Window_PreviewKeyDown" Loaded="Window_Loaded" ContentRendered="Window_ContentRendered">
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -15,7 +15,10 @@
 
         <Border x:Name="Sidebar" Background="{StaticResource RailBrush}"
                 BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0" Padding="11,18">
-            <StackPanel>
+            <DockPanel>
+                <Button x:Name="UpdateButton" DockPanel.Dock="Bottom" Content="Check for updates"
+                        Click="CheckUpdates_Click" />
+                <StackPanel>
                 <StackPanel Margin="6,0,0,23" Orientation="Horizontal">
                     <Border Width="27" Height="27" Background="{StaticResource AccentBrush}" CornerRadius="6"
                             VerticalAlignment="Center">
@@ -58,7 +61,8 @@
                         <TextBlock Text="Windows apps" />
                     </StackPanel>
                 </Button>
-            </StackPanel>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <Grid Grid.Column="1" Margin="20,17,20,15">

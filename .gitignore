@@ -2,6 +2,7 @@
 bin/
 obj/
 publish/
+installer/out/
 *.exe
 *.obj
 *.pdb
