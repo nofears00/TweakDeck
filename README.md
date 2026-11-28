@@ -1,40 +1,38 @@
 # TweakDeck
 
-A small Windows setup tool written in C. Tick the tweaks or apps you want, then click the button.
+Set up a fresh Windows PC. Apply tweaks, install apps, remove Windows bloat, and uninstall programs.
 
-## Tweaks
+## What it does
 
-Checked means on, unchecked means off. Click **Apply** to make the settings match the boxes.
-Click **Restart Explorer** to see the changes right away.
+- **Presets**: starting points like "Fresh PC basics", "Developer", "Gaming", and "Privacy first".
+  Loading one ticks its tweaks and apps so you can review them first.
+- **Tweaks**: 20 Windows settings with checkboxes. Ticked means on.
+  Apply makes the settings match the boxes. Undo all restores what they were before.
+- **Install apps**: pick apps and install them with winget or Chocolatey.
+  Each install runs in its own window. Chocolatey is installed for you if it's missing.
+- **Uninstall apps**: lists installed programs and runs each one's own uninstaller.
+- **Remove Windows bloat**: removes built-in apps like News and Solitaire. Reinstall from the Microsoft Store if you change your mind.
 
-**Undo all** puts every changed setting back to how it was before TweakDeck touched it.
-
-Tweaks only change your own user account, so no admin rights are needed.
-Original values are saved in `tweakdeck_backup.txt`, next to the program.
-
-## Apps
-
-Choose **Winget** or **Chocolatey**, tick the apps, and click **Install checked**.
-A window opens and runs the install commands, so you can follow each one.
-
-- Winget comes with Windows 11. On Windows 10 it comes with the App Installer from the Microsoft Store.
-- Chocolatey must be installed first. See https://chocolatey.org/install
-- Chocolatey installs need admin rights, so Windows will ask for permission.
+TweakDeck asks for administrator rights when it starts, because installs and some tweaks need them.
 
 ## Build
 
-You need Visual Studio with the **Desktop development with C++** workload.
+You need **Visual Studio 2022** (or newer) with the **.NET desktop development** workload.
 
-Open **Developer Command Prompt for VS** in the project folder and run:
+1. Open `TweakDeck/TweakDeck.csproj` in Visual Studio.
+2. Press **F5** to run it.
 
-    build.bat
+If it won't start from Visual Studio, close Visual Studio and open it again as administrator, because the app needs admin rights.
 
-This creates `TweakDeck.exe`.
+To make a standalone program:
 
-Using a Visual Studio project instead: create an **Empty Project (C++)**, add `main.c`,
-then open **Project Properties > Linker > System** and set **SubSystem** to **Windows (/SUBSYSTEM:WINDOWS)**.
+1. Right-click the **TweakDeck** project and choose **Publish**.
+2. Pick **Folder**, then **Finish**.
+3. In the publish settings, set **Deployment mode** to **Self-contained** and **Target runtime** to **win-x64**. This way the PC doesn't need .NET installed.
+4. Click **Publish**, then run `TweakDeck.exe` from the publish folder.
 
 ## Notes
 
-- Restarting Explorer closes the taskbar and folder windows for a moment.
-- If something looks wrong, click **Undo all**.
+- Restart Explorer after tweaks so you can see them. The button is on the Tweaks page.
+- Some tweaks only change things for your own account. Others change system settings, which is why the app asks for admin.
+- The old C version is still in `legacy-c/` for reference.

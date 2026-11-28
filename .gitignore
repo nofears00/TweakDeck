@@ -1,4 +1,7 @@
 # Build output
+bin/
+obj/
+publish/
 *.exe
 *.obj
 *.pdb
@@ -8,10 +11,12 @@
 
 # Visual Studio
 .vs/
+*.user
+*.suo
 Debug/
 Release/
 x64/
 x86/
 
-# Created by the program
+# Created by the program or the old C build
 tweakdeck_backup.txt

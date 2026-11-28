@@ -1,0 +1,138 @@
+using Microsoft.Win32;
+using TweakDeck.Services;
+
+namespace TweakDeck.Data;
+
+// A switch that is either on or off. "On" is what a ticked box means.
+public sealed class TweakDef
+{
+    public string Name { get; init; }
+    public string Description { get; init; }
+    public string Category { get; init; }
+    public Func<bool> IsOn { get; init; }
+    public Action<bool> Set { get; init; }
+}
+
+public static class Tweaks
+{
+    private const string ExplorerKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+    private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const string SearchKey = @"Software\Microsoft\Windows\CurrentVersion\Search";
+    private const string AdvertisingKey = @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo";
+    private const string GameBarKey = @"Software\Microsoft\GameBar";
+    private const string ClassicMenuKey = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+    private const string PolicySystemKey = @"SOFTWARE\Policies\Microsoft\Windows\System";
+    private const string PolicyDataKey = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
+    private const string FileSystemKey = @"SYSTEM\CurrentControlSet\Control\FileSystem";
+    private const string PowerKey = @"SYSTEM\CurrentControlSet\Control\Power";
+
+    public static readonly TweakDef[] All =
+    {
+        // Files
+        Dword("Show file extensions", "Show .txt, .exe and other endings in File Explorer", "Files",
+              Registry.CurrentUser, ExplorerKey, "HideFileExt", on: 0, off: 1),
+        Dword("Show hidden files", "Show files and folders marked as hidden", "Files",
+              Registry.CurrentUser, ExplorerKey, "Hidden", on: 1, off: 2),
+        Dword("Open Explorer to This PC", "File Explorer opens on This PC instead of Home", "Files",
+              Registry.CurrentUser, ExplorerKey, "LaunchTo", on: 1, off: 2),
+        ClassicMenu(),
+
+        // Taskbar
+        Dword("Centered taskbar icons", "Windows 11 style: icons sit in the middle", "Taskbar",
+              Registry.CurrentUser, ExplorerKey, "TaskbarAl", on: 1, off: 0),
+        Dword("Hide Task View button", "Remove the Task View button from the taskbar", "Taskbar",
+              Registry.CurrentUser, ExplorerKey, "ShowTaskViewButton", on: 0, off: 1),
+        Dword("Hide taskbar search box", "Remove the search box from the taskbar", "Taskbar",
+              Registry.CurrentUser, SearchKey, "SearchboxTaskbarMode", on: 0, off: 2),
+        Dword("Hide Widgets button", "Remove the Widgets button from the taskbar", "Taskbar",
+              Registry.CurrentUser, ExplorerKey, "TaskbarDa", on: 0, off: 1),
+        Dword("Hide Chat button", "Remove the Chat button from the taskbar", "Taskbar",
+              Registry.CurrentUser, ExplorerKey, "TaskbarMn", on: 0, off: 1),
+
+        // Look
+        Dword("Dark mode for apps", "Apps use the dark theme", "Look",
+              Registry.CurrentUser, PersonalizeKey, "AppsUseLightTheme", on: 0, off: 1),
+        Dword("Dark mode for Windows", "Taskbar, Start menu and system windows go dark", "Look",
+              Registry.CurrentUser, PersonalizeKey, "SystemUsesLightTheme", on: 0, off: 1),
+        Dword("Turn off transparency effects", "Makes the taskbar and Start menu solid (can help slower PCs)", "Look",
+              Registry.CurrentUser, PersonalizeKey, "EnableTransparency", on: 0, off: 1),
+
+        // Privacy
+        Dword("Turn off advertising ID", "Stops apps from using an advertising tracking ID", "Privacy",
+              Registry.CurrentUser, AdvertisingKey, "Enabled", on: 0, off: 1),
+        Dword("Turn off Bing in Start search", "Start menu search only looks on this PC", "Privacy",
+              Registry.CurrentUser, SearchKey, "BingSearchEnabled", on: 0, off: 1),
+        Dword("Turn off activity history", "Stops Windows keeping a timeline of what you do", "Privacy",
+              Registry.LocalMachine, PolicySystemKey, "PublishUserActivities", on: 0, off: 1),
+        Dword("Limit telemetry to Basic", "Send only basic diagnostic data to Microsoft", "Privacy",
+              Registry.LocalMachine, PolicyDataKey, "AllowTelemetry", on: 1, off: 3),
+
+        // Performance
+        Dword("Game Mode", "Lets Windows favor the game you are playing", "Performance",
+              Registry.CurrentUser, GameBarKey, "AutoGameModeEnabled", on: 1, off: 0),
+        Dword("Long file paths", "Allow paths longer than 260 characters (fixes some installers)", "Performance",
+              Registry.LocalMachine, FileSystemKey, "LongPathsEnabled", on: 1, off: 0),
+        Hibernation(),
+    };
+
+    // A registry DWORD that is "on" when it holds one number and "off" when it holds another.
+    private static TweakDef Dword(string name, string description, string category,
+                                  RegistryKey root, string subkey, string valueName, int on, int off)
+    {
+        return new TweakDef
+        {
+            Name = name,
+            Description = description,
+            Category = category,
+            IsOn = () => ReadDword(root, subkey, valueName) == on,
+            Set = turnOn => WriteDword(root, subkey, valueName, turnOn ? on : off),
+        };
+    }
+
+    private static int? ReadDword(RegistryKey root, string subkey, string valueName)
+    {
+        using var key = root.OpenSubKey(subkey);
+        return key?.GetValue(valueName) is int value ? (int?)value : null;
+    }
+
+    private static void WriteDword(RegistryKey root, string subkey, string valueName, int data)
+    {
+        using var key = root.CreateSubKey(subkey);
+        key.SetValue(valueName, data, RegistryValueKind.DWord);
+    }
+
+    // The Windows 11 classic right-click menu. It is on when a blank InprocServer32 key exists.
+    private static TweakDef ClassicMenu() => new TweakDef
+    {
+        Name = "Classic right-click menu",
+        Description = "Brings back the full right-click menu on Windows 11 (restart Explorer to see it)",
+        Category = "Files",
+        IsOn = () =>
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(ClassicMenuKey + @"\InprocServer32");
+            return key != null;
+        },
+        Set = turnOn =>
+        {
+            if (turnOn)
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(ClassicMenuKey + @"\InprocServer32");
+                key.SetValue("", "");
+            }
+            else
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(ClassicMenuKey, false);
+            }
+        },
+    };
+
+    // Hibernation writes a large file to disk. Turning it off frees that space.
+    private static TweakDef Hibernation() => new TweakDef
+    {
+        Name = "Turn off hibernation",
+        Description = "Deletes the hibernation file and frees disk space (skip this if you use hibernate)",
+        Category = "Performance",
+        IsOn = () => ReadDword(Registry.LocalMachine, PowerKey, "HibernateEnabled") == 0,
+        Set = turnOn => Win.Run("powercfg", turnOn ? "/hibernate off" : "/hibernate on"),
+    };
+}
