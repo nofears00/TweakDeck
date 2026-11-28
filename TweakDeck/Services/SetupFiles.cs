@@ -13,6 +13,18 @@ internal static class SetupFiles
     internal static SetupFile Read(string path)
     {
         using var stream = File.OpenRead(path);
+        return Read(stream);
+    }
+
+    internal static SetupFile ReadPreset(string name)
+    {
+        using var stream = typeof(SetupFiles).Assembly.GetManifestResourceStream($"TweakDeck.Configs.{name}.tweakdeck.json")
+            ?? throw new InvalidDataException("This preset is missing from the app.");
+        return Read(stream);
+    }
+
+    private static SetupFile Read(Stream stream)
+    {
         if (stream.Length == 0 || stream.Length > MaxBytes)
             throw new InvalidDataException("The setup file must be between 1 byte and 128 KB.");
         var file = JsonSerializer.Deserialize<SetupFile>(stream, Json);

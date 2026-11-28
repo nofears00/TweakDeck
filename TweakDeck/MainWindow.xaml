@@ -46,6 +46,13 @@
                     </StackPanel>
                 </Button>
 
+                <Button x:Name="NavConfigs" Tag="configs" Style="{StaticResource NavButton}" Click="Nav_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A5;" Style="{StaticResource NavIcon}" />
+                        <TextBlock Text="Configs" />
+                    </StackPanel>
+                </Button>
+
                 <TextBlock Text="Cleanup" Style="{StaticResource NavLabel}" Margin="10,21,0,5" />
                 <Button x:Name="NavUninstall" Tag="uninstall" AutomationProperties.Name="Uninstall apps"
                         Style="{StaticResource NavButton}" Click="Nav_Click">
@@ -92,7 +99,7 @@
                 </StackPanel>
             </Grid>
 
-            <Grid Grid.Row="1">
+            <Grid x:Name="QueuePage" Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="14" />
@@ -268,12 +275,6 @@
                         </Grid>
 
                         <StackPanel Grid.Row="2" Margin="0,8,0,0">
-                            <UniformGrid x:Name="SetupFileActions" Columns="2" Margin="0,0,0,7">
-                                <Button Content="Load setup" Click="LoadSetup_Click" Margin="0,0,3,0"
-                                        ToolTip="Add tweaks and apps from a TweakDeck setup file to the queues" />
-                                <Button Content="Save setup" Click="SaveSetup_Click" Margin="3,0,0,0"
-                                        ToolTip="Save pending tweaks and selected apps to a file" />
-                            </UniformGrid>
                             <TextBlock x:Name="RestartNote" Text="Explorer restarts on apply."
                                        Foreground="{StaticResource MutedBrush}" FontSize="13"
                                        TextWrapping="Wrap" Margin="0,0,0,7" />
@@ -281,6 +282,69 @@
                             <Button x:Name="ActionButton" Style="{StaticResource AccentButton}" Click="Action_Click" />
                         </StackPanel>
                     </Grid>
+                </Border>
+            </Grid>
+
+            <Grid x:Name="ConfigPage" Grid.Row="1" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="219" />
+                </Grid.ColumnDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Presets" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,9" />
+                        <Border Style="{StaticResource Surface}" Padding="12" Margin="0,0,0,8">
+                            <DockPanel LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="Queue preset" Tag="Everyday"
+                                        AutomationProperties.Name="Queue Everyday preset" Click="QueuePreset_Click"
+                                        VerticalAlignment="Center" Margin="12,0,0,0" />
+                                <StackPanel>
+                                    <TextBlock Text="Everyday" FontWeight="SemiBold" FontSize="14" />
+                                    <TextBlock Text="Firefox, 7-Zip, VLC, LocalSend, and SumatraPDF." TextWrapping="Wrap"
+                                               Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Style="{StaticResource Surface}" Padding="12" Margin="0,0,0,8">
+                            <DockPanel LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="Queue preset" Tag="Creator"
+                                        AutomationProperties.Name="Queue Creator preset" Click="QueuePreset_Click"
+                                        VerticalAlignment="Center" Margin="12,0,0,0" />
+                                <StackPanel>
+                                    <TextBlock Text="Creator" FontWeight="SemiBold" FontSize="14" />
+                                    <TextBlock Text="OBS Studio, Audacity, HandBrake, Krita, and ShareX." TextWrapping="Wrap"
+                                               Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Style="{StaticResource Surface}" Padding="12" Margin="0,0,0,8">
+                            <DockPanel LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="Queue preset" Tag="Developer"
+                                        AutomationProperties.Name="Queue Developer preset" Click="QueuePreset_Click"
+                                        VerticalAlignment="Center" Margin="12,0,0,0" />
+                                <StackPanel>
+                                    <TextBlock Text="Developer" FontWeight="SemiBold" FontSize="14" />
+                                    <TextBlock Text="Git, VS Code, Windows Terminal, PowerShell, Python, and Node.js LTS." TextWrapping="Wrap"
+                                               Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="Your files" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,8" />
+                        <WrapPanel>
+                            <Button Content="Load config…" Click="LoadSetup_Click" Margin="0,0,8,0" />
+                            <Button Content="Save queues as config…" Click="SaveSetup_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+                <Border Grid.Column="2" Style="{StaticResource Surface}" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="Ready to review" FontWeight="SemiBold" FontSize="16" />
+                        <TextBlock x:Name="ConfigQueueSummary" Foreground="{StaticResource MutedBrush}"
+                                   TextWrapping="Wrap" Margin="0,5,0,12" />
+                        <Button Content="Review tweaks" Tag="tweaks" Click="Nav_Click" Margin="0,0,0,7" />
+                        <Button Content="Review apps" Tag="apps" Click="Nav_Click" />
+                    </StackPanel>
                 </Border>
             </Grid>
 

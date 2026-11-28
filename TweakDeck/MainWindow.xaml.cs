@@ -125,7 +125,7 @@ public partial class MainWindow : Window
 
         foreach (var (button, key) in new[]
         {
-            (NavTweaks, "tweaks"), (NavApps, "apps"),
+            (NavTweaks, "tweaks"), (NavApps, "apps"), (NavConfigs, "configs"),
             (NavUninstall, "uninstall"), (NavDebloat, "debloat"),
         })
         {
@@ -133,10 +133,12 @@ public partial class MainWindow : Window
         }
 
         bool isTweaks = page == "tweaks";
+        bool isConfigs = page == "configs";
+        ConfigPage.Visibility = isConfigs ? Visibility.Visible : Visibility.Collapsed;
+        QueuePage.Visibility = isConfigs ? Visibility.Collapsed : Visibility.Visible;
         SourcePanel.Visibility = page == "apps" ? Visibility.Visible : Visibility.Collapsed;
         bool hasCategories = page is "tweaks" or "apps";
         CategoryFilters.Visibility = hasCategories ? Visibility.Visible : Visibility.Collapsed;
-        SetupFileActions.Visibility = CategoryFilters.Visibility;
         if (hasCategories)
         {
             IEnumerable<SelectableItem> items = isTweaks ? _tweaks : _apps;
@@ -168,6 +170,12 @@ public partial class MainWindow : Window
                 SetPage("Install apps", "Pick apps to install in one batch.",
                         "Install queue", "Install selected");
                 Fill(_apps);
+                break;
+
+            case "configs":
+                SetPage("Configs", "Queue a preset, load a config file, or save your current queues.", "", "");
+                Fill(Array.Empty<SelectableItem>());
+                UpdateConfigSummary();
                 break;
 
             case "uninstall":
@@ -235,7 +243,7 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        if (_page != "configs" && e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             SearchBox.Focus();
             SearchBox.SelectAll();
@@ -365,10 +373,21 @@ public partial class MainWindow : Window
         if (_busy) return;
         var dialog = new OpenFileDialog { Filter = SetupFileFilter };
         if (dialog.ShowDialog(this) != true) return;
+        QueueSetup(() => SetupFiles.Read(dialog.FileName));
+    }
+
+    private void QueuePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || ((Button)sender).Tag is not string name) return;
+        QueueSetup(() => SetupFiles.ReadPreset(name));
+    }
+
+    private void QueueSetup(Func<SetupFile> load)
+    {
         StatusText.ToolTip = null;
         try
         {
-            var setup = SetupFiles.Read(dialog.FileName);
+            var setup = load();
             var tweakNames = _tweaks.ToDictionary(item => item.Def.Name);
             var appIds = _apps.ToDictionary(item => item.Def.Winget, StringComparer.OrdinalIgnoreCase);
             int unavailable = 0, changes = 0, apps = 0;
@@ -394,12 +413,19 @@ public partial class MainWindow : Window
             }
             StatusText.Text = $"Loaded {changes} pending tweaks and {apps} selected apps."
                 + (unavailable > 0 ? $" {unavailable} unavailable entries skipped." : "");
+            UpdateConfigSummary();
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Could not load the setup file.";
+            StatusText.Text = "Could not load the config.";
             StatusText.ToolTip = ex.Message;
         }
+    }
+
+    private void UpdateConfigSummary()
+    {
+        ConfigQueueSummary.Text = $"{_tweaks.Count(item => item.IsPending)} pending tweaks\n"
+            + $"{_apps.Count(item => item.IsSelected)} selected apps";
     }
 
     private void RemoveQueued_Click(object sender, RoutedEventArgs e)
@@ -632,7 +658,7 @@ public partial class MainWindow : Window
     {
         _busy = busy;
         Sidebar.IsEnabled = !busy;
-        SetupFileActions.IsEnabled = !busy;
+        ConfigPage.IsEnabled = !busy;
         ItemList.IsEnabled = !busy;
         ReviewItems.IsEnabled = !busy;
         SearchBox.IsEnabled = !busy;

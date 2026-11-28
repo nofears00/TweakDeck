@@ -27,9 +27,9 @@ builds use silent Setup. Portable builds replace the executable in its current f
 
 ## Setup files
 
-Use **Save setup** on the Tweaks or Install apps page to save pending tweak directions and selected
-apps into one `.tweakdeck.json` file. **Load setup** adds supported entries to their queues for review,
-with unavailable entries skipped. Review the Tweaks and Install apps queues before running either.
+Open **Configs** in the sidebar to queue a built-in preset, load a `.tweakdeck.json` file, or save
+pending tweaks and selected apps to a new config. Review the Tweaks and Install apps queues before
+running either. TweakDeck skips unavailable entries when loading a config.
 Sample configs you can load directly:
 
 - [Everyday](configs/Everyday.tweakdeck.json) pairs file and privacy tweaks with Firefox, 7-Zip, VLC, LocalSend, and SumatraPDF.
