@@ -17,22 +17,18 @@ TweakDeck asks for administrator rights when it starts, because installs and som
 
 ## Build
 
-You need **Visual Studio 2022** (or newer) with the **.NET desktop development** workload.
+Double-click `build.bat`. It does the following:
 
-1. Open `TweakDeck/TweakDeck.csproj` in Visual Studio.
-2. Press **F5** to run it.
+1. Finds the .NET SDK. If it's missing, installs .NET 8 SDK with winget.
+2. Builds TweakDeck into a single `.exe`.
+3. Puts the result in `publish\TweakDeck.exe`.
 
-If it won't start from Visual Studio, close Visual Studio and open it again as administrator, because the app needs admin rights.
+The first build takes a minute or two. The `.exe` doesn't need .NET installed on the PC it runs on.
 
-To make a standalone program:
-
-1. Right-click the **TweakDeck** project and choose **Publish**.
-2. Pick **Folder**, then **Finish**.
-3. In the publish settings, set **Deployment mode** to **Self-contained** and **Target runtime** to **win-x64**. This way the PC doesn't need .NET installed.
-4. Click **Publish**, then run `TweakDeck.exe` from the publish folder.
+If you use Visual Studio instead, open `TweakDeck/TweakDeck.csproj` and press F5. If it won't start, reopen Visual Studio as administrator.
 
 ## Notes
 
 - Restart Explorer after tweaks so you can see them. The button is on the Tweaks page.
 - Some tweaks only change things for your own account. Others change system settings, which is why the app asks for admin.
-- The old C version is still in `legacy-c/` for reference.
+- The old C version is in `legacy-c/` for reference.
