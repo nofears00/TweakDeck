@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -71,7 +72,7 @@ public partial class MainWindow : Window
 
             case "tweaks":
                 SetPage("Tweaks",
-                        "Checked means on. Apply writes the changes. Some tweaks need Explorer restarted to show.",
+                        "Ticked means on. Apply writes the changes. Some tweaks need Explorer restarted to show.",
                         "Apply tweaks");
                 Fill(_tweaks);
                 break;
@@ -109,7 +110,25 @@ public partial class MainWindow : Window
     private void Fill(IEnumerable<SelectableItem> items)
     {
         _shown.Clear();
-        foreach (var item in items) _shown.Add(item);
+        foreach (var item in items)
+        {
+            item.PropertyChanged -= Item_Changed;
+            item.PropertyChanged += Item_Changed;
+            _shown.Add(item);
+        }
+        UpdateCount();
+    }
+
+    // Keeps the "X of Y selected" label up to date as boxes are ticked.
+    private void Item_Changed(object sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SelectableItem.IsSelected)) UpdateCount();
+    }
+
+    private void UpdateCount()
+    {
+        int selected = _shown.Count(i => i.IsSelected);
+        CountText.Text = $"{selected} of {_shown.Count} selected";
     }
 
     /* ---------- Buttons ---------- */
