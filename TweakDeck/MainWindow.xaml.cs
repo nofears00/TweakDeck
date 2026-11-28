@@ -283,7 +283,7 @@ public partial class MainWindow : Window
             switch (_page)
             {
                 case "tweaks": await ApplyTweaks(); break;
-                case "apps": InstallApps(); break;
+                case "apps": await InstallApps(); break;
                 case "uninstall": await UninstallSelected(); break;
                 case "debloat": await RemoveSelectedBloat(); break;
             }
@@ -388,7 +388,7 @@ public partial class MainWindow : Window
             : $"Restored {restored} setting(s). Click Restart Explorer to see them.";
     }
 
-    private void InstallApps()
+    private async Task InstallApps()
     {
         var picked = _apps.Where(a => a.IsSelected).Select(a => a.Def).ToList();
         if (picked.Count == 0)
@@ -398,9 +398,55 @@ public partial class MainWindow : Window
         }
 
         bool useChocolatey = RadioChoco.IsChecked == true;
-        string script = Installer.WriteScript(picked, useChocolatey);
-        Installer.Open(script);
-        StatusText.Text = "The install window is open. Follow its prompts.";
+        int installed = 0, skipped = 0;
+        bool restartRequired = false;
+        var failures = new List<string>();
+        SetBusy(true);
+        try
+        {
+            StatusText.Text = useChocolatey ? "Preparing Chocolatey…" : "Checking WinGet…";
+            string manager = await Task.Run(() => Installer.Prepare(useChocolatey));
+            for (int i = 0; i < picked.Count; i++)
+            {
+                var app = picked[i];
+                if (useChocolatey && app.Choco == null)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                StatusText.Text = $"Installing {app.Name} ({i + 1} of {picked.Count})…";
+                try
+                {
+                    int exitCode = await Task.Run(() => Installer.Install(manager, app, useChocolatey));
+                    if (exitCode == 0 || (useChocolatey && exitCode is 1641 or 3010))
+                    {
+                        installed++;
+                        restartRequired |= exitCode != 0;
+                    }
+                    else
+                        failures.Add($"{app.Name}: exit code 0x{exitCode:X8}");
+                }
+                catch (Exception ex)
+                {
+                    failures.Add($"{app.Name}: {ex.Message}");
+                }
+            }
+
+            StatusText.Text = $"{installed} completed, {failures.Count} failed, {skipped} skipped."
+                + (restartRequired ? " Restart required." : "");
+            if (failures.Count > 0)
+                StatusText.ToolTip = string.Join(Environment.NewLine, failures);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Could not start the install queue.";
+            StatusText.ToolTip = ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     private async Task UninstallSelected()

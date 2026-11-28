@@ -1,7 +1,7 @@
 <Window x:Class="TweakDeck.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="TweakDeck" Width="1100" Height="690" MinWidth="860" MinHeight="540"
+        Title="TweakDeck" Icon="Assets/TweakDeck.ico" Width="1100" Height="690" MinWidth="860" MinHeight="540"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"

@@ -22,6 +22,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 PrivilegesRequired=admin
 OutputBaseFilename=TweakDeck-Setup
+SetupIconFile=..\TweakDeck\Assets\TweakDeck.ico
 VersionInfoVersion={#AppFileVersion}
 VersionInfoTextVersion={#AppVersion}
 WizardStyle=modern dynamic
@@ -48,4 +49,4 @@ Name: "{autodesktop}\TweakDeck"; Filename: "{app}\TweakDeck.exe"; WorkingDir: "{
 Root: HKLM; Subkey: "SOFTWARE\TweakDeck"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 [Run]
-Filename: "{app}\TweakDeck.exe"; Description: "Open TweakDeck"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\TweakDeck.exe"; Description: "Open TweakDeck"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runascurrentuser

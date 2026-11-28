@@ -1,82 +1,42 @@
 using System.IO;
-using System.Diagnostics;
-using System.Text;
 using TweakDeck.Data;
 
 namespace TweakDeck.Services;
 
-// Builds a batch file that installs the chosen apps, then opens it in a window.
 public static class Installer
 {
-    // Writes the batch file and returns its path.
-    public static string WriteScript(IEnumerable<AppDef> apps, bool useChocolatey)
+    public static string Prepare(bool useChocolatey)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("@echo off");
-        sb.AppendLine("setlocal");
-        sb.AppendLine("title TweakDeck - installing apps");
-        sb.AppendLine("set /a installed=0, attention=0, skipped=0");
-
-        if (useChocolatey)
+        if (!useChocolatey)
         {
-            // If Chocolatey is missing, install it with its official install script.
-            sb.AppendLine("where choco >nul 2>&1");
-            sb.AppendLine("if not errorlevel 1 goto haschoco");
-            sb.AppendLine("echo Chocolatey is not installed yet. Installing it first...");
-            sb.AppendLine("powershell -NoProfile -InputFormat None -ExecutionPolicy Bypass -Command \"[System.Net.ServicePointManager]::SecurityProtocol = 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))\"");
-            sb.AppendLine("set \"PATH=%PATH%;%ALLUSERSPROFILE%\\chocolatey\\bin\"");
-            sb.AppendLine("where choco >nul 2>&1");
-            sb.AppendLine("if errorlevel 1 (");
-            sb.AppendLine("  echo Chocolatey setup failed. No apps were installed.");
-            sb.AppendLine("  goto finish");
-            sb.AppendLine(")");
-            sb.AppendLine(":haschoco");
-        }
-        else
-        {
-            sb.AppendLine("where winget >nul 2>&1");
-            sb.AppendLine("if errorlevel 1 (");
-            sb.AppendLine("  echo Winget is unavailable. Install or update App Installer from the Microsoft Store.");
-            sb.AppendLine("  goto finish");
-            sb.AppendLine(")");
+            if (Win.Run("where.exe", "winget.exe") != 0)
+                throw new InvalidOperationException("Install or update App Installer from the Microsoft Store.");
+            return "winget.exe";
         }
 
-        foreach (var app in apps)
-        {
-            if (!useChocolatey)
-                sb.AppendLine($"winget install --id {app.Winget} -e --accept-package-agreements --accept-source-agreements");
-            else if (app.Choco == null)
-            {
-                sb.AppendLine($"echo Skipped {app.Name}: no Chocolatey package listed");
-                sb.AppendLine("set /a skipped+=1");
-                continue;
-            }
-            else
-                sb.AppendLine($"choco install {app.Choco} -y");
+        if (Win.Run("where.exe", "choco.exe") == 0)
+            return "choco.exe";
 
-            sb.AppendLine("if not \"%errorlevel%\"==\"0\" (");
-            sb.AppendLine($"  echo Review the result for {app.Name} above.");
-            sb.AppendLine("  set /a attention+=1");
-            sb.AppendLine(") else (");
-            sb.AppendLine("  set /a installed+=1");
-            sb.AppendLine(")");
-        }
+        string chocolateyRoot = Environment.GetEnvironmentVariable("ChocolateyInstall");
+        if (string.IsNullOrWhiteSpace(chocolateyRoot))
+            chocolateyRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "chocolatey");
 
-        sb.AppendLine("echo.");
-        sb.AppendLine("echo %installed% completed, %attention% need attention, %skipped% skipped.");
-        sb.AppendLine(":finish");
-        sb.AppendLine("pause");
-        sb.AppendLine("del \"%~f0\"");
+        string choco = Path.Combine(chocolateyRoot, "bin", "choco.exe");
+        if (File.Exists(choco))
+            return choco;
 
-        string path = Path.Combine(Path.GetTempPath(), $"tweakdeck-{Guid.NewGuid():N}.bat");
-        using var file = new FileStream(path, FileMode.CreateNew);
-        using var writer = new StreamWriter(file);
-        writer.Write(sb.ToString());
-        return path;
+        Win.Capture("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"[System.Net.ServicePointManager]::SecurityProtocol = 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))\"");
+        if (!File.Exists(choco))
+            throw new InvalidOperationException("Chocolatey setup did not produce choco.exe.");
+
+        return choco;
     }
 
-    public static void Open(string scriptPath)
+    public static int Install(string manager, AppDef app, bool useChocolatey)
     {
-        Process.Start(new ProcessStartInfo(scriptPath) { UseShellExecute = true });
+        string arguments = useChocolatey
+            ? $"install {app.Choco} --yes --no-progress"
+            : $"install --id {app.Winget} --exact --silent --disable-interactivity --accept-package-agreements --accept-source-agreements";
+        return Win.Run(manager, arguments);
     }
 }
