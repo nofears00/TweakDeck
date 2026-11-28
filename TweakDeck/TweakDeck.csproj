@@ -7,8 +7,8 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TweakDeck</AssemblyName>
-    <Version>0.1.0-beta.5</Version>
-    <AssemblyVersion>0.1.0.5</AssemblyVersion>
+    <Version>0.1.1</Version>
+    <AssemblyVersion>0.1.1.0</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <RootNamespace>TweakDeck</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\TweakDeck.ico" />
+    <Resource Include="Assets\TweakDeck.png" />
     <EmbeddedResource Include="..\configs\*.tweakdeck.json" LogicalName="TweakDeck.Configs.%(Filename)%(Extension)" />
   </ItemGroup>
 

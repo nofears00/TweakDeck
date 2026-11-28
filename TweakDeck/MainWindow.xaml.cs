@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Microsoft.Win32;
@@ -29,11 +31,26 @@ public partial class MainWindow : Window
     public MainWindow(bool skipStartupUpdate = false)
     {
         InitializeComponent();
+        VersionLabel.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version.ToString(3)}";
         _checkedOnStartup = skipStartupUpdate;
         _tweaks = Tweaks.All.Where(t => Environment.OSVersion.Version.Build >= t.MinimumWindowsBuild)
             .Select(t => new TweakItem(t)).ToList();
         _apps = AppCatalog.All.OrderBy(a => a.Category).ThenBy(a => a.Name).Select(a => new AppItem(a)).ToList();
         ShowPage("tweaks");
+    }
+
+    [DllImport("dwmapi.dll", ExactSpelling = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    private void Window_SourceInitialized(object sender, EventArgs e)
+    {
+        if (SystemParameters.HighContrast) return;
+        const int immersiveDarkMode = 20;
+        const int legacyImmersiveDarkMode = 19;
+        int enabled = 1;
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (DwmSetWindowAttribute(handle, immersiveDarkMode, ref enabled, sizeof(int)) != 0)
+            DwmSetWindowAttribute(handle, legacyImmersiveDarkMode, ref enabled, sizeof(int));
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -273,7 +290,7 @@ public partial class MainWindow : Window
         QueueText.Text = isTweaks ? $"{count} pending" : $"{count} selected";
         ReviewItems.ItemsSource = queue;
         QueueEmpty.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        QueueEmpty.Text = isTweaks ? "Toggle a setting to add it here." : "Select an app to add it here.";
+        QueueEmpty.Text = isTweaks ? "Toggle a setting to preview the change here." : "Select apps to review them here.";
         EmptyText.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = _busy ? "Working…"
             : _shown.Count == 0 ? "No items to show." : "No matches. Try another search or filter.";

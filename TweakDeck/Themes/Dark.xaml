@@ -1,18 +1,20 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- The software palette from taste-skill, with WPF control states. -->
-    <SolidColorBrush x:Key="BgBrush" Color="#0F0F0F" />
-    <SolidColorBrush x:Key="RailBrush" Color="#141414" />
-    <SolidColorBrush x:Key="SurfaceBrush" Color="#1A1A1A" />
-    <SolidColorBrush x:Key="HoverBrush" Color="#252525" />
-    <SolidColorBrush x:Key="LineBrush" Color="#363636" />
-    <SolidColorBrush x:Key="ControlLineBrush" Color="#767671" />
-    <SolidColorBrush x:Key="ScrollBrush" Color="#666662" />
+    <SolidColorBrush x:Key="BgBrush" Color="#111412" />
+    <SolidColorBrush x:Key="RailBrush" Color="#191D19" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1A1F1B" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#252D25" />
+    <SolidColorBrush x:Key="LineBrush" Color="#343D34" />
+    <SolidColorBrush x:Key="ControlLineBrush" Color="#6D7C69" />
+    <SolidColorBrush x:Key="ScrollBrush" Color="#637360" />
+    <SolidColorBrush x:Key="QueueBrush" Color="#1D251C" />
+    <SolidColorBrush x:Key="SelectedBrush" Color="#242E21" />
     <SolidColorBrush x:Key="AccentBrush" Color="#DAFA9C" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#E6FFB6" />
-    <SolidColorBrush x:Key="TextBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="MutedBrush" Color="#BABAB4" />
+    <SolidColorBrush x:Key="TextBrush" Color="#F1F4ED" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#ACB8AA" />
+    <SolidColorBrush x:Key="OffBrush" Color="#E8BC8E" />
 
     <Style x:Key="MonoLabel" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
@@ -37,8 +39,13 @@
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="5" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="7" />
+    </Style>
+
+    <Style x:Key="QueueSurface" TargetType="Border" BasedOn="{StaticResource Surface}">
+        <Setter Property="Background" Value="{StaticResource QueueBrush}" />
+        <Setter Property="Padding" Value="15" />
     </Style>
 
     <Style x:Key="KeyboardFocus">
@@ -98,7 +105,7 @@
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{StaticResource AccentBrush}" />
         <Setter Property="Foreground" Value="{StaticResource BgBrush}" />
-        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="MinHeight" Value="39" />
         <Setter Property="BorderThickness" Value="0" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -128,11 +135,11 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Margin" Value="0,0,0,3" />
-        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="MinHeight" Value="37" />
     </Style>
 
     <Style x:Key="NavActive" TargetType="Button" BasedOn="{StaticResource NavButton}">
-        <Setter Property="Background" Value="{StaticResource HoverBrush}" />
+        <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
         <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
         <Setter Property="BorderThickness" Value="2,0,0,0" />
@@ -150,7 +157,7 @@
         <Setter Property="CaretBrush" Value="{StaticResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="Padding" Value="33,0,66,0" />
-        <Setter Property="Height" Value="33" />
+        <Setter Property="Height" Value="37" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -177,7 +184,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Tab" Background="Transparent" CornerRadius="4" Padding="8,4">
+                    <Border x:Name="Tab" Background="Transparent" CornerRadius="6" Padding="9,5">
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -185,7 +192,7 @@
                             <Setter TargetName="Tab" Property="Background" Value="{StaticResource SurfaceBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource HoverBrush}" />
+                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource SelectedBrush}" />
                             <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -197,12 +204,22 @@
     <Style x:Key="SettingRow" TargetType="Border">
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="9,1" />
-        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="Padding" Value="11,2" />
+        <Setter Property="MinHeight" Value="54" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{StaticResource HoverBrush}" />
             </Trigger>
+            <DataTrigger Binding="{Binding IsPending}" Value="True">
+                <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsToggle}" Value="False" />
+                    <Condition Binding="{Binding IsSelected}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
+            </MultiDataTrigger>
         </Style.Triggers>
     </Style>
 
