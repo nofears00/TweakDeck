@@ -15,16 +15,16 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border x:Name="Sidebar" Background="{StaticResource RailBrush}" Padding="24,0"
+        <Border x:Name="Sidebar" Background="{StaticResource CommandBrush}" Padding="24,0"
                 BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="True" Height="60">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,29,0">
                     <Image Width="25" Height="25" Source="Assets/TweakDeck.png" />
-                    <TextBlock Text="TweakDeck" FontSize="16" FontWeight="SemiBold"
+                    <TextBlock Text="TweakDeck" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource CommandTextBrush}"
                                VerticalAlignment="Center" Margin="7,0,0,0" />
                 </StackPanel>
                 <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Check for updates"
-                        VerticalAlignment="Center" Style="{StaticResource QuietButton}" Click="CheckUpdates_Click" />
+                        Style="{StaticResource NavButton}" Click="CheckUpdates_Click" />
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="NavTweaks" Tag="tweaks" Content="Tweaks" Click="Nav_Click" />
                     <Button x:Name="NavApps" Tag="apps" Content="Install" Click="Nav_Click" AutomationProperties.Name="Install apps" />
@@ -46,7 +46,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,16,0">
-                    <TextBlock x:Name="PageTitle" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="31"
+                    <TextBlock x:Name="PageTitle" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="34"
                                FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
                     <TextBlock x:Name="PageSubtitle" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
                                Margin="0,3,0,0" />
@@ -68,6 +68,7 @@
                 <Grid Margin="0,0,0,9">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="218" />
                     </Grid.ColumnDefinitions>
                     <ListBox x:Name="CategoryFilters" AutomationProperties.Name="Category"
@@ -83,7 +84,10 @@
                             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                     </ListBox>
-                    <Grid Grid.Column="1">
+                    <ToggleButton x:Name="QueuedOnly" Grid.Column="1" Content="Queued only" Margin="7,0,10,0"
+                                  Style="{StaticResource QueueFilter}" VerticalAlignment="Center"
+                                  Checked="QueuedOnly_Changed" Unchecked="QueuedOnly_Changed" />
+                    <Grid Grid.Column="2">
                         <TextBox x:Name="SearchBox" Style="{StaticResource SearchInput}" TextChanged="Search_Changed"
                                  ToolTip="Search this page (Ctrl+F)" AutomationProperties.Name="Search this page" />
                         <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Margin="11,0,0,0"
@@ -104,7 +108,7 @@
                     </Grid>
                 </Grid>
 
-                <Border Grid.Row="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="33" />
@@ -266,9 +270,10 @@
         </Border>
 
         <Grid x:Name="ReviewOverlay" Grid.Row="1" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
-            <Border Background="#79000000" MouseLeftButtonDown="ReviewBackdrop_Click" />
-            <Border Width="348" HorizontalAlignment="Right" Background="{StaticResource RailBrush}"
+            <Border x:Name="ReviewScrim" Background="#480B1209" MouseLeftButtonDown="ReviewBackdrop_Click" />
+            <Border x:Name="ReviewDrawer" Width="348" HorizontalAlignment="Right" Background="{StaticResource SurfaceBrush}"
                     BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0" Padding="20,20,20,14">
+                <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -305,15 +310,15 @@
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource MonoLabel}">
                                                                     <Setter Property="Visibility" Value="Collapsed" />
-                                                                    <Setter Property="Text" Value="Turn off" />
+                                                                    <Setter Property="Text" Value="On → Off" />
                                                                     <Setter Property="Foreground" Value="{StaticResource OffBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsPending}" Value="True">
                                                                             <Setter Property="Visibility" Value="Visible" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                            <Setter Property="Text" Value="Turn on" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                                            <Setter Property="Text" Value="Off → On" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource GreenInkBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>

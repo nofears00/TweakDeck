@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     private bool _busy;
     private bool _playedEntrance;
     private bool _checkedOnStartup;
+    private bool _reviewOpen;
+    private int _reviewTransition;
 
     public MainWindow(bool skipStartupUpdate = false)
     {
@@ -136,8 +138,9 @@ public partial class MainWindow : Window
 
     private void ShowPage(string page)
     {
-        SetReviewOpen(false);
+        SetReviewOpen(false, animate: false);
         _page = page;
+        QueuedOnly.IsChecked = false;
         SearchBox.Clear();
         ResultsScroll.ScrollToTop();
 
@@ -214,6 +217,15 @@ public partial class MainWindow : Window
                 Fill(Array.Empty<SelectableItem>());
                 break;
         }
+
+        if (IsLoaded && SystemParameters.ClientAreaAnimation)
+        {
+            FrameworkElement body = isConfigs ? ConfigPage : QueuePage;
+            var offset = new TranslateTransform();
+            body.RenderTransform = offset;
+            offset.BeginAnimation(TranslateTransform.YProperty, Ease(6, 0, 135));
+            body.BeginAnimation(OpacityProperty, Ease(.65, 1, 135));
+        }
     }
 
     private void SetPage(string title, string subtitle, string reviewTitle, string actionText)
@@ -238,6 +250,7 @@ public partial class MainWindow : Window
     private bool MatchesSearch(object value)
     {
         var item = (SelectableItem)value;
+        if (QueuedOnly.IsChecked == true && !IsQueued(item)) return false;
         if (_page is "tweaks" or "apps" && CategoryFilters.SelectedIndex > 0 &&
             !Equals(item.Badge, CategoryFilters.SelectedItem)) return false;
 
@@ -256,6 +269,10 @@ public partial class MainWindow : Window
     {
         RefreshFilter();
     }
+
+    private void QueuedOnly_Changed(object sender, RoutedEventArgs e) => RefreshFilter();
+
+    private static bool IsQueued(SelectableItem item) => item.IsToggle ? item.IsPending : item.IsSelected;
 
     private void RefreshFilter()
     {
@@ -290,14 +307,17 @@ public partial class MainWindow : Window
     private void Item_Changed(object sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(SelectableItem.IsSelected) or nameof(TweakItem.IsCurrentOn))
+        {
+            if (QueuedOnly.IsChecked == true) _view.Refresh();
             UpdateCount();
+        }
     }
 
     private void UpdateCount()
     {
         int visible = _view.Count;
         bool isTweaks = _page == "tweaks";
-        var queue = _shown.Where(item => isTweaks ? item.IsPending : item.IsSelected).ToArray();
+        var queue = _shown.Where(IsQueued).ToArray();
         int count = queue.Length;
         int visibleSelected = isTweaks ? 0 : _view.Cast<SelectableItem>().Count(item => item.IsSelected);
         CountText.Text = visible == _shown.Count ? $"{visible} items" : $"{visible} of {_shown.Count} items";
@@ -310,7 +330,8 @@ public partial class MainWindow : Window
         QueueEmpty.Text = isTweaks ? "Toggle a setting to preview the change here." : "Select apps to review them here.";
         EmptyText.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = _busy ? "Working…"
-            : _shown.Count == 0 ? "No items to show." : "No matches. Try another search or filter.";
+            : _shown.Count == 0 ? "No items to show."
+            : QueuedOnly.IsChecked == true ? "No queued items match this view." : "No matches. Try another search or filter.";
         ActionButton.IsEnabled = !_busy && count > 0;
         ClearButton.IsEnabled = !_busy && count > 0;
         ClearVisibleButton.IsEnabled = !_busy && visibleSelected > 0;
@@ -333,11 +354,42 @@ public partial class MainWindow : Window
     private void ReviewBackdrop_Click(object sender, MouseButtonEventArgs e) =>
         CloseReview_Click(sender, e);
 
-    private void SetReviewOpen(bool open)
+    private static DoubleAnimation Ease(double from, double to, int milliseconds) =>
+        new(from, to, TimeSpan.FromMilliseconds(milliseconds))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        };
+
+    private void SetReviewOpen(bool open, bool animate = true)
     {
-        ReviewOverlay.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (_reviewOpen == open && animate) return;
+        _reviewOpen = open;
+        int transition = ++_reviewTransition;
         QueuePage.IsEnabled = !open;
         QueueFooter.IsEnabled = !open;
+        var offset = (TranslateTransform)ReviewDrawer.RenderTransform;
+        if (!animate || !IsLoaded || !SystemParameters.ClientAreaAnimation)
+        {
+            offset.BeginAnimation(TranslateTransform.XProperty, null);
+            ReviewScrim.BeginAnimation(OpacityProperty, null);
+            ReviewOverlay.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        }
+        else if (open)
+        {
+            ReviewOverlay.Visibility = Visibility.Visible;
+            offset.BeginAnimation(TranslateTransform.XProperty, Ease(48, 0, 190));
+            ReviewScrim.BeginAnimation(OpacityProperty, Ease(0, 1, 170));
+        }
+        else
+        {
+            var close = Ease(offset.X, 45, 140);
+            close.Completed += (_, _) =>
+            {
+                if (_reviewTransition == transition) ReviewOverlay.Visibility = Visibility.Collapsed;
+            };
+            offset.BeginAnimation(TranslateTransform.XProperty, close);
+            ReviewScrim.BeginAnimation(OpacityProperty, Ease(ReviewScrim.Opacity, 0, 130));
+        }
         if (open) CloseReviewButton.Focus();
     }
 
@@ -383,12 +435,12 @@ public partial class MainWindow : Window
 
     private void SelectAll_Click(object sender, RoutedEventArgs e)
     {
-        foreach (SelectableItem item in _view) item.IsSelected = true;
+        foreach (var item in _view.Cast<SelectableItem>().ToArray()) item.IsSelected = true;
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
-        foreach (SelectableItem item in _view) item.IsSelected = false;
+        foreach (var item in _view.Cast<SelectableItem>().ToArray()) item.IsSelected = false;
     }
 
     private void ClearQueue_Click(object sender, RoutedEventArgs e)
