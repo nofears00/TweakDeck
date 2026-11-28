@@ -7,6 +7,8 @@
     <Color x:Key="CardColor">#171B22</Color>
     <Color x:Key="CardHoverColor">#1F242D</Color>
     <Color x:Key="LineColor">#262C37</Color>
+    <Color x:Key="BoxLineColor">#3F4756</Color>
+    <Color x:Key="ScrollColor">#2E3541</Color>
     <Color x:Key="AccentColor">#5B8CFF</Color>
     <Color x:Key="AccentHoverColor">#7AA2FF</Color>
     <Color x:Key="TextColor">#E6E9F0</Color>
@@ -17,10 +19,41 @@
     <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
     <SolidColorBrush x:Key="CardHoverBrush" Color="{StaticResource CardHoverColor}" />
     <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+    <SolidColorBrush x:Key="BoxLineBrush" Color="{StaticResource BoxLineColor}" />
+    <SolidColorBrush x:Key="ScrollBrush" Color="{StaticResource ScrollColor}" />
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
     <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+
+    <!-- Scrollbars: thin, dark, rounded. Replaces the bright default. -->
+    <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+                        <Track.DecreaseRepeatButton>
+                            <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" />
+                        </Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton>
+                            <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" />
+                        </Track.IncreaseRepeatButton>
+                        <Track.Thumb>
+                            <Thumb>
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="{StaticResource ScrollBrush}" CornerRadius="4" Margin="1" />
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track.Thumb>
+                    </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- Default button: quiet card color, lifts a step on hover. -->
     <Style TargetType="Button">
@@ -98,7 +131,7 @@
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     </Style>
 
-    <!-- Checkbox: a rounded box that fills with the accent color and shows a tick. -->
+    <!-- Checkbox: a rounded box. When ticked it fills with the accent color and shows Windows' own check mark. -->
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Template">
@@ -106,18 +139,20 @@
                 <ControlTemplate TargetType="CheckBox">
                     <BulletDecorator Background="Transparent">
                         <BulletDecorator.Bullet>
-                            <Border x:Name="Box" Width="22" Height="22" CornerRadius="6"
-                                    BorderThickness="2" BorderBrush="{StaticResource MutedBrush}"
+                            <Border x:Name="Box" Width="20" Height="20" CornerRadius="6"
+                                    BorderThickness="1.5" BorderBrush="{StaticResource BoxLineBrush}"
                                     Background="Transparent">
-                                <Path x:Name="Tick" Visibility="Collapsed"
-                                      Stroke="White" StrokeThickness="2.4"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                      Data="M 4,11 L 8.5,15.5 L 16,6.5"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock x:Name="Tick" Text="&#xE73E;"
+                                           FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                           Foreground="White" Visibility="Collapsed"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                         </BulletDecorator.Bullet>
                     </BulletDecorator>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentBrush}" />
                             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
@@ -139,7 +174,7 @@
                     <BulletDecorator Background="Transparent">
                         <BulletDecorator.Bullet>
                             <Grid Width="18" Height="18">
-                                <Ellipse Stroke="{StaticResource MutedBrush}" StrokeThickness="2" />
+                                <Ellipse Stroke="{StaticResource BoxLineBrush}" StrokeThickness="1.5" />
                                 <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource AccentBrush}"
                                          HorizontalAlignment="Center" VerticalAlignment="Center"
                                          Visibility="Collapsed" />
