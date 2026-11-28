@@ -6,7 +6,8 @@ Set up a fresh Windows PC. Apply tweaks, install apps, remove Windows bloat, and
 
 - **Tweaks**: Toggle Windows settings and review the pending list. Choose **Apply tweaks** to save
   the changes and automatically restart File Explorer. **Undo tweaks** restores the previous settings.
-- **Search**: press Ctrl+F on any page. App selections stay queued if you filter them out of view.
+- **Search and filters**: press Ctrl+F on any page or pick a tweak category. Pending changes and app
+  selections stay queued when you filter them out of view.
 - **Install apps**: queue apps for winget or Chocolatey and see the results in the install window.
   Chocolatey is installed for you if it's missing.
 - **Uninstall apps**: runs each program's own uninstaller, shows results, and refreshes the list.

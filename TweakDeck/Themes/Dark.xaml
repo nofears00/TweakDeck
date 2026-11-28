@@ -59,7 +59,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="12,7" />
-        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="MinHeight" Value="32" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
@@ -98,7 +98,7 @@
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{StaticResource AccentBrush}" />
         <Setter Property="Foreground" Value="{StaticResource BgBrush}" />
-        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="MinHeight" Value="36" />
         <Setter Property="BorderThickness" Value="0" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -128,7 +128,7 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Margin" Value="0,0,0,3" />
-        <Setter Property="MinHeight" Value="39" />
+        <Setter Property="MinHeight" Value="34" />
     </Style>
 
     <Style x:Key="NavActive" TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -150,7 +150,7 @@
         <Setter Property="CaretBrush" Value="{StaticResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="Padding" Value="33,0,66,0" />
-        <Setter Property="Height" Value="40" />
+        <Setter Property="Height" Value="33" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -169,11 +169,36 @@
         </Setter>
     </Style>
 
+    <Style x:Key="CategoryFilter" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
+        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,1,4,2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Tab" Background="Transparent" CornerRadius="4" Padding="8,4">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource HoverBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="SettingRow" TargetType="Border">
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="11,2" />
-        <Setter Property="MinHeight" Value="67" />
+        <Setter Property="Padding" Value="9,1" />
+        <Setter Property="MinHeight" Value="52" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{StaticResource HoverBrush}" />
@@ -190,7 +215,7 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent" Margin="0,2">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="47" />
+                            <ColumnDefinition Width="40" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border x:Name="Box" Width="20" Height="20" CornerRadius="4"
@@ -206,7 +231,7 @@
                             <Ellipse x:Name="Knob" Width="11" Height="11" Fill="{StaticResource MutedBrush}"
                                      HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0" />
                         </Border>
-                        <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Margin="0,6" />
+                        <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Margin="0,4" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsToggle}" Value="True">

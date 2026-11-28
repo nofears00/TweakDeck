@@ -14,6 +14,7 @@ public sealed class TweakDef
     public Action<bool> Set { get; init; }
     public Func<JsonElement> CaptureOriginal { get; init; }
     public Action<JsonElement> RestoreOriginal { get; init; }
+    public int MinimumWindowsBuild { get; init; }
 }
 
 public static class Tweaks
@@ -39,6 +40,12 @@ public static class Tweaks
         Dword("Open Explorer to This PC", "File Explorer opens on This PC instead of Home", "Files",
               Registry.CurrentUser, ExplorerKey, "LaunchTo", on: 1, off: 2),
         ClassicMenu(),
+        Dword("Hide cloud storage tips", "Hide sync-provider messages in File Explorer", "Files",
+              Registry.CurrentUser, ExplorerKey, "ShowSyncProviderNotifications", on: 0, off: 1),
+        Dword("Reopen folders at sign-in", "Restore the File Explorer windows you had open when you signed out", "Files",
+              Registry.CurrentUser, ExplorerKey, "PersistBrowsers", on: 1, off: 0),
+        Dword("Show file type on thumbnails", "Add a file-type icon to File Explorer thumbnails", "Files",
+              Registry.CurrentUser, ExplorerKey, "ShowTypeOverlay", on: 1, off: 0, defaultValue: 1),
 
         // Taskbar
         Dword("Centered taskbar icons", "Windows 11 style: icons sit in the middle", "Taskbar",
@@ -51,6 +58,13 @@ public static class Tweaks
               Registry.CurrentUser, ExplorerKey, "TaskbarDa", on: 0, off: 1),
         Dword("Hide Chat button", "Remove the Chat button from the taskbar", "Taskbar",
               Registry.CurrentUser, ExplorerKey, "TaskbarMn", on: 0, off: 1),
+        Dword("Show clock seconds", "Show seconds in the system tray clock", "Taskbar",
+              Registry.CurrentUser, ExplorerKey, "ShowSecondsInSystemClock", on: 1, off: 0),
+        Dword("Hide app badges", "Hide notification badges on taskbar buttons", "Taskbar",
+              Registry.CurrentUser, ExplorerKey, "TaskbarBadges", on: 0, off: 1),
+        Dword("Enable taskbar End task", "Add End task to the right-click menu for running apps", "Taskbar",
+              Registry.CurrentUser, ExplorerKey + @"\TaskbarDeveloperSettings", "TaskbarEndTask",
+              on: 1, off: 0, minimumWindowsBuild: 22631),
 
         // Look
         Dword("Dark mode for apps", "Apps use the dark theme", "Look",
@@ -65,6 +79,11 @@ public static class Tweaks
               Registry.CurrentUser, AdvertisingKey, "Enabled", on: 0, off: 1),
         Dword("Turn off Bing in Start search", "Start menu search only looks on this PC", "Privacy",
               Registry.CurrentUser, SearchKey, "BingSearchEnabled", on: 0, off: 1),
+        Dword("Hide recent items", "Hide recent files in Start, File Explorer Home, and jump lists", "Privacy",
+              Registry.CurrentUser, ExplorerKey, "Start_TrackDocs", on: 0, off: 1),
+        Dword("Hide Start account prompts", "Hide account notifications in the Start menu", "Privacy",
+              Registry.CurrentUser, ExplorerKey, "Start_AccountNotifications",
+              on: 0, off: 1, minimumWindowsBuild: 22631),
         Dword("Turn off activity history", "Stops Windows keeping a timeline of what you do", "Privacy",
               Registry.LocalMachine, PolicySystemKey, "PublishUserActivities", on: 0, off: 1),
         Dword("Limit telemetry to Basic", "Send only basic diagnostic data to Microsoft", "Privacy",
@@ -80,14 +99,16 @@ public static class Tweaks
 
     // A registry DWORD that is "on" when it holds one number and "off" when it holds another.
     private static TweakDef Dword(string name, string description, string category,
-                                  RegistryKey root, string subkey, string valueName, int on, int off)
+                                  RegistryKey root, string subkey, string valueName, int on, int off,
+                                  int? defaultValue = null, int minimumWindowsBuild = 0)
     {
         return new TweakDef
         {
             Name = name,
             Description = description,
             Category = category,
-            IsOn = () => ReadDword(root, subkey, valueName) == on,
+            MinimumWindowsBuild = minimumWindowsBuild,
+            IsOn = () => (ReadDword(root, subkey, valueName) ?? defaultValue) == on,
             Set = turnOn => WriteDword(root, subkey, valueName, turnOn ? on : off),
             CaptureOriginal = () => JsonSerializer.SerializeToElement(ReadDword(root, subkey, valueName)),
             RestoreOriginal = original =>
@@ -121,7 +142,7 @@ public static class Tweaks
     private static TweakDef ClassicMenu() => new TweakDef
     {
         Name = "Classic right-click menu",
-        Description = "Brings back the full right-click menu on Windows 11 (restart Explorer to see it)",
+        Description = "Restore the full right-click menu on Windows 11",
         Category = "Files",
         IsOn = () =>
         {

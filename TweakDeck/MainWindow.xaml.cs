@@ -27,8 +27,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _tweaks = Tweaks.All.Select(t => new TweakItem(t)).ToList();
+        _tweaks = Tweaks.All.Where(t => Environment.OSVersion.Version.Build >= t.MinimumWindowsBuild)
+            .Select(t => new TweakItem(t)).ToList();
         _apps = AppCatalog.All.Select(a => new AppItem(a)).ToList();
+        CategoryFilters.ItemsSource = _tweaks.Select(t => t.Badge).Distinct().Prepend("All");
+        CategoryFilters.SelectedIndex = 0;
 
         ShowPage("tweaks");
     }
@@ -75,6 +78,7 @@ public partial class MainWindow : Window
 
         bool isTweaks = page == "tweaks";
         SourcePanel.Visibility = page == "apps" ? Visibility.Visible : Visibility.Collapsed;
+        CategoryFilters.Visibility = isTweaks ? Visibility.Visible : Visibility.Collapsed;
         ExtraButton.Visibility = isTweaks ? Visibility.Visible : Visibility.Collapsed;
         SecondaryButton.Visibility = page is "tweaks" or "uninstall" or "debloat"
             ? Visibility.Visible : Visibility.Collapsed;
@@ -138,6 +142,9 @@ public partial class MainWindow : Window
     private bool MatchesSearch(object value)
     {
         var item = (SelectableItem)value;
+        if (_page == "tweaks" && CategoryFilters.SelectedIndex > 0 &&
+            !Equals(item.Badge, CategoryFilters.SelectedItem)) return false;
+
         return SearchBox.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
             item.Title.Contains(word, StringComparison.OrdinalIgnoreCase) ||
             item.Description.Contains(word, StringComparison.OrdinalIgnoreCase) ||
@@ -145,6 +152,16 @@ public partial class MainWindow : Window
     }
 
     private void Search_Changed(object sender, TextChangedEventArgs e)
+    {
+        RefreshFilter();
+    }
+
+    private void Category_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        RefreshFilter();
+    }
+
+    private void RefreshFilter()
     {
         if (_view == null) return;
         _view.Refresh();
@@ -187,7 +204,7 @@ public partial class MainWindow : Window
         QueueEmpty.Text = isTweaks ? "Toggle a setting to add it here." : "Select an app to add it here.";
         EmptyText.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = _busy ? "Working…"
-            : _shown.Count == 0 ? "No items to show." : "No results. Try a different search.";
+            : _shown.Count == 0 ? "No items to show." : "No matches. Try another search or filter.";
         ActionButton.IsEnabled = !_busy && count > 0;
         ClearButton.IsEnabled = !_busy && count > 0;
         ClearVisibleButton.IsEnabled = !_busy && visibleSelected > 0;
@@ -438,6 +455,7 @@ public partial class MainWindow : Window
         ItemList.IsEnabled = !busy;
         ReviewItems.IsEnabled = !busy;
         SearchBox.IsEnabled = !busy;
+        CategoryFilters.IsEnabled = !busy;
         SourcePanel.IsEnabled = !busy;
         SecondaryButton.IsEnabled = !busy;
         ExtraButton.IsEnabled = !busy;
