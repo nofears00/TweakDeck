@@ -23,36 +23,75 @@ public partial class MainWindow : Window
     private readonly List<AppItem> _apps;
     private ListCollectionView _view;
 
-    private string _page = "tweaks";
+    private static readonly string[] Pages = ["general", "tweaks", "apps", "uninstall", "debloat", "configs"];
+    private static readonly HashSet<string> RecommendedTweaks =
+    [
+        "Show file extensions", "Open Explorer to This PC", "Hide cloud storage tips", "Confirm file deletion",
+        "Hide Task View button", "Enable taskbar End task", "Turn off title bar shake",
+    ];
+    private string _page = "general";
     private bool _busy;
     private bool _playedEntrance;
     private bool _checkedOnStartup;
     private bool _reviewOpen;
     private int _reviewTransition;
+    private ThemeMode _themeMode;
+    private bool _themeReady;
+    private bool IsTweakPage => _page is "general" or "tweaks";
 
     public MainWindow(bool skipStartupUpdate = false)
     {
+        _themeMode = WorkspaceTheme.ReadPreference();
+        WorkspaceTheme.Apply(_themeMode);
         InitializeComponent();
+        ThemePicker.SelectedIndex = (int)_themeMode;
+        _themeReady = true;
+        SystemEvents.UserPreferenceChanged += SystemPreferenceChanged;
+        Closed += (_, _) => SystemEvents.UserPreferenceChanged -= SystemPreferenceChanged;
         VersionLabel.Text = $"v{typeof(MainWindow).Assembly.GetName().Version.ToString(3)}";
         _checkedOnStartup = skipStartupUpdate;
         _tweaks = Tweaks.All.Where(t => Environment.OSVersion.Version.Build >= t.MinimumWindowsBuild)
             .Select(t => new TweakItem(t)).ToList();
         _apps = AppCatalog.All.OrderBy(a => a.Category).ThenBy(a => a.Name).Select(a => new AppItem(a)).ToList();
-        ShowPage("tweaks");
+        ShowPage("general");
     }
 
     [DllImport("dwmapi.dll", ExactSpelling = true)]
     private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
-    private void Window_SourceInitialized(object sender, EventArgs e)
+    private void Window_SourceInitialized(object sender, EventArgs e) => UpdateTitleBarTheme();
+
+    private void UpdateTitleBarTheme()
     {
         if (SystemParameters.HighContrast) return;
         const int immersiveDarkMode = 20;
         const int legacyImmersiveDarkMode = 19;
-        int enabled = 1;
+        int enabled = WorkspaceTheme.IsDark ? 1 : 0;
         IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
         if (DwmSetWindowAttribute(handle, immersiveDarkMode, ref enabled, sizeof(int)) != 0)
             DwmSetWindowAttribute(handle, legacyImmersiveDarkMode, ref enabled, sizeof(int));
+    }
+
+    private void SystemPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_themeMode != ThemeMode.System || !IsLoaded) return;
+            WorkspaceTheme.Apply(_themeMode);
+            UpdateTitleBarTheme();
+        });
+    }
+
+    private void ThemePicker_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_themeReady || ThemePicker.SelectedIndex < 0) return;
+        var selected = (ThemeMode)ThemePicker.SelectedIndex;
+        WorkspaceTheme.SavePreference(selected);
+        _themeMode = selected;
+        WorkspaceTheme.Apply(selected);
+        UpdateTitleBarTheme();
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -139,6 +178,7 @@ public partial class MainWindow : Window
     private void ShowPage(string page)
     {
         SetReviewOpen(false, animate: false);
+        int direction = Array.IndexOf(Pages, page) >= Array.IndexOf(Pages, _page) ? 1 : -1;
         _page = page;
         QueuedOnly.IsChecked = false;
         SearchBox.Clear();
@@ -146,24 +186,25 @@ public partial class MainWindow : Window
 
         foreach (var (button, key) in new[]
         {
-            (NavTweaks, "tweaks"), (NavApps, "apps"), (NavConfigs, "configs"),
+            (NavGeneral, "general"), (NavTweaks, "tweaks"), (NavApps, "apps"), (NavConfigs, "configs"),
             (NavUninstall, "uninstall"), (NavDebloat, "debloat"),
         })
         {
             button.Style = (Style)FindResource(key == page ? "NavActive" : "NavButton");
         }
 
-        bool isTweaks = page == "tweaks";
+        bool isTweaks = IsTweakPage;
         bool isConfigs = page == "configs";
         ConfigPage.Visibility = isConfigs ? Visibility.Visible : Visibility.Collapsed;
         QueuePage.Visibility = isConfigs ? Visibility.Collapsed : Visibility.Visible;
         QueueFooter.Visibility = QueuePage.Visibility;
         ConfigFooter.Visibility = ConfigPage.Visibility;
         CountText.Visibility = QueuePage.Visibility;
-        EntryHeading.Text = isTweaks ? "Setting" : "App";
+        EntryHeading.Text = page == "general" ? "Recommended setting" : isTweaks ? "Setting" : "App";
         CategoryHeading.Text = page == "uninstall" ? "Version" : "Category";
         SelectionHeading.Text = isTweaks ? "State" : "Select";
         SourcePanel.Visibility = page == "apps" ? Visibility.Visible : Visibility.Collapsed;
+        ThemePanel.Visibility = page == "general" ? Visibility.Visible : Visibility.Collapsed;
         bool hasCategories = page is "tweaks" or "apps";
         CategoryFilters.Visibility = hasCategories ? Visibility.Visible : Visibility.Collapsed;
         if (hasCategories)
@@ -173,7 +214,7 @@ public partial class MainWindow : Window
             CategoryFilters.SelectedIndex = 0;
         }
         ExtraButton.Visibility = isTweaks ? Visibility.Visible : Visibility.Collapsed;
-        SecondaryButton.Visibility = page is "tweaks" or "uninstall" or "debloat"
+        SecondaryButton.Visibility = page is "general" or "tweaks" or "uninstall" or "debloat"
             ? Visibility.Visible : Visibility.Collapsed;
         SecondaryButton.Content = isTweaks ? "Undo tweaks" : "Refresh list";
         SelectVisibleButton.Visibility = isTweaks ? Visibility.Collapsed : Visibility.Visible;
@@ -186,6 +227,11 @@ public partial class MainWindow : Window
 
         switch (page)
         {
+            case "general":
+                SetPage("General", "A quick start for File Explorer, the taskbar, and window behavior.",
+                        "Pending changes", "Apply tweaks");
+                Fill(_tweaks);
+                break;
 
             case "tweaks":
                 SetPage("Windows tweaks", "Change Windows settings for File Explorer, the taskbar, and more.",
@@ -220,11 +266,10 @@ public partial class MainWindow : Window
 
         if (IsLoaded && SystemParameters.ClientAreaAnimation)
         {
-            FrameworkElement body = isConfigs ? ConfigPage : QueuePage;
             var offset = new TranslateTransform();
-            body.RenderTransform = offset;
-            offset.BeginAnimation(TranslateTransform.YProperty, Ease(6, 0, 135));
-            body.BeginAnimation(OpacityProperty, Ease(.65, 1, 135));
+            WorkspaceContent.RenderTransform = offset;
+            offset.BeginAnimation(TranslateTransform.XProperty, Ease(26 * direction, 0, 210));
+            WorkspaceContent.BeginAnimation(OpacityProperty, Ease(.42, 1, 190));
         }
     }
 
@@ -250,6 +295,7 @@ public partial class MainWindow : Window
     private bool MatchesSearch(object value)
     {
         var item = (SelectableItem)value;
+        if (_page == "general" && !RecommendedTweaks.Contains(item.Title)) return false;
         if (QueuedOnly.IsChecked == true && !IsQueued(item)) return false;
         if (_page is "tweaks" or "apps" && CategoryFilters.SelectedIndex > 0 &&
             !Equals(item.Badge, CategoryFilters.SelectedItem)) return false;
@@ -316,11 +362,12 @@ public partial class MainWindow : Window
     private void UpdateCount()
     {
         int visible = _view.Count;
-        bool isTweaks = _page == "tweaks";
+        bool isTweaks = IsTweakPage;
         var queue = _shown.Where(IsQueued).ToArray();
         int count = queue.Length;
         int visibleSelected = isTweaks ? 0 : _view.Cast<SelectableItem>().Count(item => item.IsSelected);
-        CountText.Text = visible == _shown.Count ? $"{visible} items" : $"{visible} of {_shown.Count} items";
+        int total = _page == "general" ? _shown.Count(item => RecommendedTweaks.Contains(item.Title)) : _shown.Count;
+        CountText.Text = visible == total ? $"{visible} items" : $"{visible} of {total} items";
         QueueText.Text = isTweaks ? $"{count} pending" : $"{count} selected";
         ReviewButton.Content = count == 0 ? "Review" : $"Review ({count})";
         ReviewButton.IsEnabled = !_busy && count > 0;
@@ -401,6 +448,7 @@ public partial class MainWindow : Window
         {
             switch (_page)
             {
+                case "general":
                 case "tweaks": await ApplyTweaks(); break;
                 case "apps": await InstallApps(); break;
                 case "uninstall": await UninstallSelected(); break;
@@ -419,7 +467,7 @@ public partial class MainWindow : Window
         if (_busy) return;
         try
         {
-            if (_page == "tweaks") UndoTweaks();
+            if (IsTweakPage) UndoTweaks();
             else await RefreshCleanupListAsync();
         }
         catch (Exception ex)

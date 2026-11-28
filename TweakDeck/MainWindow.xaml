@@ -3,29 +3,30 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="TweakDeck" Icon="Assets/TweakDeck.ico" Width="1100" Height="700" MinWidth="860" MinHeight="540"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
-        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         PreviewKeyDown="Window_PreviewKeyDown" SourceInitialized="Window_SourceInitialized"
         Loaded="Window_Loaded" ContentRendered="Window_ContentRendered">
 
-    <Grid Background="{StaticResource BgBrush}">
+    <Grid Background="{DynamicResource BgBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border x:Name="Sidebar" Background="{StaticResource CommandBrush}" Padding="24,0"
-                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <Border x:Name="Sidebar" Background="{DynamicResource CommandBrush}" Padding="24,0"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="True" Height="60">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,29,0">
                     <Image Width="25" Height="25" Source="Assets/TweakDeck.png" />
-                    <TextBlock Text="TweakDeck" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource CommandTextBrush}"
+                    <TextBlock Text="TweakDeck" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource CommandTextBrush}"
                                VerticalAlignment="Center" Margin="7,0,0,0" />
                 </StackPanel>
                 <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Check for updates"
                         Style="{StaticResource NavButton}" Click="CheckUpdates_Click" />
                 <StackPanel Orientation="Horizontal">
+                    <Button x:Name="NavGeneral" Tag="general" Content="General" Click="Nav_Click" />
                     <Button x:Name="NavTweaks" Tag="tweaks" Content="Tweaks" Click="Nav_Click" />
                     <Button x:Name="NavApps" Tag="apps" Content="Install" Click="Nav_Click" AutomationProperties.Name="Install apps" />
                     <Button x:Name="NavUninstall" Tag="uninstall" Content="Uninstall" Click="Nav_Click" AutomationProperties.Name="Uninstall apps" />
@@ -35,7 +36,7 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="1" Margin="26,21,26,16">
+        <Grid x:Name="WorkspaceContent" Grid.Row="1" Margin="26,21,26,16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -48,7 +49,7 @@
                 <StackPanel Margin="0,0,16,0">
                     <TextBlock x:Name="PageTitle" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="34"
                                FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
-                    <TextBlock x:Name="PageSubtitle" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                    <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                                Margin="0,3,0,0" />
                 </StackPanel>
                 <Border x:Name="SourcePanel" Grid.Column="1" Style="{StaticResource Surface}" Padding="10,6"
@@ -58,6 +59,17 @@
                         <RadioButton x:Name="RadioChoco" Content="Chocolatey" GroupName="Source" />
                     </StackPanel>
                 </Border>
+                <StackPanel x:Name="ThemePanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom"
+                            Visibility="Collapsed">
+                    <Label Target="{Binding ElementName=ThemePicker}" Content="Appearance" Padding="0,0,9,0"
+                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="ThemePicker" Width="114" MinHeight="31" SelectionChanged="ThemePicker_Changed"
+                              AutomationProperties.Name="Appearance">
+                        <ComboBoxItem Content="Use system" Tag="System" />
+                        <ComboBoxItem Content="Light" Tag="Light" />
+                        <ComboBoxItem Content="Dark" Tag="Dark" />
+                    </ComboBox>
+                </StackPanel>
             </Grid>
 
             <Grid x:Name="QueuePage" Grid.Row="1">
@@ -91,9 +103,9 @@
                         <TextBox x:Name="SearchBox" Style="{StaticResource SearchInput}" TextChanged="Search_Changed"
                                  ToolTip="Search this page (Ctrl+F)" AutomationProperties.Name="Search this page" />
                         <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Margin="11,0,0,0"
-                                   VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{StaticResource MutedBrush}" />
+                                   VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}" />
                         <TextBlock Text="Search (Ctrl+F)" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                                   Foreground="{StaticResource MutedBrush}">
+                                   Foreground="{DynamicResource MutedBrush}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -108,13 +120,13 @@
                     </Grid>
                 </Grid>
 
-                <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="33" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Grid Background="{StaticResource RailBrush}" Margin="0,0,0,1">
+                        <Grid Background="{DynamicResource RailBrush}" Margin="0,0,0,1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="148" />
@@ -140,10 +152,10 @@
                                                     <StackPanel VerticalAlignment="Center" Margin="0,4,14,4">
                                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
-                                                                   Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,2,0,0" />
+                                                                   Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,2,0,0" />
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="1" Text="{Binding Badge}" TextTrimming="CharacterEllipsis"
-                                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
                                                                ToolTip="{Binding Badge}" Margin="0,0,10,0" />
                                                 </Grid>
                                             </CheckBox>
@@ -153,7 +165,7 @@
                             </ItemsControl>
                         </ScrollViewer>
                         <TextBlock x:Name="EmptyText" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                   Margin="12" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" IsHitTestVisible="False" />
+                                   Margin="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False" />
                     </Grid>
                 </Border>
             </Grid>
@@ -162,7 +174,7 @@
                 <StackPanel>
                     <Border Style="{StaticResource Surface}" Padding="0">
                         <StackPanel>
-                            <Grid Background="{StaticResource RailBrush}" Height="33">
+                            <Grid Background="{DynamicResource RailBrush}" Height="33">
                                 <TextBlock Text="Built-in configs" Style="{StaticResource TableHeading}" Margin="15,0,0,0" />
                             </Grid>
                                     <Border Style="{StaticResource SettingRow}" Padding="15,12">
@@ -174,7 +186,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                         <TextBlock Text="Everyday" FontSize="15" FontWeight="SemiBold" />
-                                        <TextBlock Text="Firefox, 7-Zip, VLC, LocalSend, and SumatraPDF." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                                        <TextBlock Text="Firefox, 7-Zip, VLC, LocalSend, and SumatraPDF." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                                                    Margin="0,3,0,0" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="4 tweaks · 5 apps" Style="{StaticResource MonoLabel}"
@@ -192,7 +204,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                         <TextBlock Text="Creator" FontSize="15" FontWeight="SemiBold" />
-                                        <TextBlock Text="OBS Studio, Audacity, HandBrake, Krita, and ShareX." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                                        <TextBlock Text="OBS Studio, Audacity, HandBrake, Krita, and ShareX." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                                                    Margin="0,3,0,0" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="4 tweaks · 5 apps" Style="{StaticResource MonoLabel}"
@@ -210,7 +222,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                         <TextBlock Text="Developer" FontSize="15" FontWeight="SemiBold" />
-                                        <TextBlock Text="Git, VS Code, Windows Terminal, PowerShell, Python, and Node.js LTS." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                                        <TextBlock Text="Git, VS Code, Windows Terminal, PowerShell, Python, and Node.js LTS." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                                                    Margin="0,3,0,0" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="4 tweaks · 6 apps" Style="{StaticResource MonoLabel}"
@@ -229,7 +241,7 @@
                             </WrapPanel>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Config files" FontWeight="SemiBold" />
-                                <TextBlock Text="Load or share your app and tweak queues." Foreground="{StaticResource MutedBrush}"
+                                <TextBlock Text="Load or share your app and tweak queues." Foreground="{DynamicResource MutedBrush}"
                                            FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
@@ -238,8 +250,8 @@
             </ScrollViewer>
         </Grid>
 
-        <Border Grid.Row="2" Background="{StaticResource RailBrush}" Padding="24,10"
-                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+        <Border Grid.Row="2" Background="{DynamicResource RailBrush}" Padding="24,10"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
             <Grid MinHeight="34">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -248,10 +260,10 @@
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="VersionLabel" Style="{StaticResource MonoLabel}" Margin="0,0,12,0" />
-                        <TextBlock x:Name="CountText" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock x:Name="CountText" Foreground="{DynamicResource MutedBrush}" />
                     </StackPanel>
                     <TextBlock x:Name="StatusText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                               Foreground="{StaticResource TextBrush}" />
+                               Foreground="{DynamicResource TextBrush}" />
                 </StackPanel>
                 <StackPanel x:Name="QueueFooter" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="SelectVisibleButton" Content="Select visible" Style="{StaticResource QuietButton}" Click="SelectAll_Click" />
@@ -262,7 +274,7 @@
                             Style="{StaticResource AccentButton}" Click="Review_Click" />
                 </StackPanel>
                 <StackPanel x:Name="ConfigFooter" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                    <TextBlock x:Name="ConfigQueueSummary" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,13,0" />
+                    <TextBlock x:Name="ConfigQueueSummary" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,13,0" />
                     <Button Content="Review tweaks" Tag="tweaks" Click="Nav_Click" Margin="0,0,7,0" />
                     <Button Content="Review apps" Tag="apps" Click="Nav_Click" />
                 </StackPanel>
@@ -271,8 +283,8 @@
 
         <Grid x:Name="ReviewOverlay" Grid.Row="1" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
             <Border x:Name="ReviewScrim" Background="#480B1209" MouseLeftButtonDown="ReviewBackdrop_Click" />
-            <Border x:Name="ReviewDrawer" Width="348" HorizontalAlignment="Right" Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0" Padding="20,20,20,14">
+            <Border x:Name="ReviewDrawer" Width="348" HorizontalAlignment="Right" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0" Padding="20,20,20,14">
                 <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
                 <Grid>
                     <Grid.RowDefinitions>
@@ -291,12 +303,12 @@
                         </StackPanel>
                     </DockPanel>
                     <Grid Grid.Row="1">
-                        <TextBlock x:Name="QueueEmpty" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock x:Name="QueueEmpty" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource MutedBrush}" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="ReviewItems">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
+                                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0"
                                                     Padding="0,7">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
@@ -311,14 +323,14 @@
                                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource MonoLabel}">
                                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                                     <Setter Property="Text" Value="On → Off" />
-                                                                    <Setter Property="Foreground" Value="{StaticResource OffBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource OffBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsPending}" Value="True">
                                                                             <Setter Property="Visibility" Value="Visible" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                                             <Setter Property="Text" Value="Off → On" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource GreenInkBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource GreenInkBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -338,7 +350,7 @@
                         </ScrollViewer>
                     </Grid>
                     <StackPanel Grid.Row="2" Margin="0,12,0,0">
-                        <TextBlock x:Name="RestartNote" Text="Explorer restarts on apply." Foreground="{StaticResource MutedBrush}"
+                        <TextBlock x:Name="RestartNote" Text="Explorer restarts on apply." Foreground="{DynamicResource MutedBrush}"
                                    Margin="0,0,0,8" />
                         <UniformGrid Columns="2">
                             <Button x:Name="ClearButton" Click="ClearQueue_Click" Margin="0,0,7,0" />
