@@ -23,7 +23,7 @@ public static class Debloat
     public static List<(string Package, string Title)> FindInstalled()
     {
         string output = Win.Capture("powershell",
-            "-NoProfile -ExecutionPolicy Bypass -Command \"Get-AppxPackage -AllUsers | ForEach-Object { $_.Name }\"");
+            "-NoProfile -NonInteractive -Command \"$ErrorActionPreference = 'Stop'; Get-AppxPackage -AllUsers | ForEach-Object { $_.Name }\"");
 
         var installed = new HashSet<string>(
             output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
@@ -34,7 +34,7 @@ public static class Debloat
 
     public static void Remove(string package)
     {
-        Win.Run("powershell",
-            $"-NoProfile -ExecutionPolicy Bypass -Command \"Get-AppxPackage -AllUsers -Name '{package}' | Remove-AppxPackage -AllUsers\"");
+        Win.Capture("powershell",
+            $"-NoProfile -NonInteractive -Command \"$ErrorActionPreference = 'Stop'; Get-AppxPackage -AllUsers -Name '{package}' | Remove-AppxPackage -AllUsers\"");
     }
 }

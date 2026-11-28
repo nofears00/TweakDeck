@@ -32,9 +32,13 @@ public partial class MainWindow : Window
 
     /* ---------- Navigation ---------- */
 
-    private void Nav_Click(object sender, RoutedEventArgs e)
+    private async void Nav_Click(object sender, RoutedEventArgs e)
     {
-        ShowPage((string)((Button)sender).Tag);
+        string page = (string)((Button)sender).Tag;
+        if (_page == page || _busy) return;
+
+        ShowPage(page);
+        if (page is "uninstall" or "debloat") await RefreshCleanupListAsync();
     }
 
     private void ShowPage(string page)
@@ -54,13 +58,14 @@ public partial class MainWindow : Window
 
         SourcePanel.Visibility = page == "apps" ? Visibility.Visible : Visibility.Collapsed;
         ExtraButton.Visibility = page == "tweaks" ? Visibility.Visible : Visibility.Collapsed;
-        SecondaryButton.Visibility = page == "tweaks" || page == "uninstall"
+        SecondaryButton.Visibility = page is "tweaks" or "uninstall" or "debloat"
             ? Visibility.Visible : Visibility.Collapsed;
-        SecondaryButton.Content = page == "uninstall" ? "Refresh list" : "Undo all";
+        SecondaryButton.Content = page == "tweaks" ? "Undo all" : "Refresh list";
         SelectVisibleButton.Visibility = page == "tweaks" ? Visibility.Collapsed : Visibility.Visible;
         ClearButton.Content = page == "tweaks" ? "Discard edits" : "Clear visible";
 
         StatusText.Text = "";
+        StatusText.ToolTip = null;
 
         switch (page)
         {
@@ -74,7 +79,7 @@ public partial class MainWindow : Window
 
             case "apps":
                 SetPage("Install apps",
-                        "Tick the apps you want, then install them with winget or Chocolatey. Each install runs in its own window.",
+                        "Queue your apps and follow the results in the install window.",
                         "Install selected");
                 Fill(_apps);
                 break;
@@ -83,14 +88,14 @@ public partial class MainWindow : Window
                 SetPage("Uninstall apps",
                         "Programs installed on this PC. Each ticked program opens its own uninstaller, one after another.",
                         "Uninstall selected");
-                Fill(Uninstaller.ListInstalled().Select(p => (SelectableItem)new ProgramItem(p)));
+                Fill(Array.Empty<SelectableItem>());
                 break;
 
             case "debloat":
-                SetPage("Remove Windows bloat",
-                        "Built-in Windows apps most people don't use. You can reinstall any of them from the Microsoft Store.",
+                SetPage("Windows apps",
+                        "Remove selected built-in apps for all users on this PC.",
                         "Remove selected");
-                Fill(Debloat.FindInstalled().Select(d => (SelectableItem)new PackageItem(d.Package, d.Title)));
+                Fill(Array.Empty<SelectableItem>());
                 break;
         }
     }
@@ -157,19 +162,23 @@ public partial class MainWindow : Window
         int queued = _page == "tweaks"
             ? _tweaks.Count(item => item.IsPending)
             : _shown.Count(item => item.IsSelected);
+        int visibleSelected = _page == "tweaks" ? 0 : _view.Cast<SelectableItem>().Count(item => item.IsSelected);
         CountText.Text = visible == _shown.Count ? $"{visible} items" : $"{visible} of {_shown.Count} items";
         QueueText.Text = _page == "tweaks" ? $"{queued} pending" : $"{queued} selected";
         EmptyText.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Text = _shown.Count == 0 ? "No items to show." : "No results. Try a different search.";
+        EmptyText.Text = _busy ? "Working…"
+            : _shown.Count == 0 ? "No items to show." : "No results. Try a different search.";
         ActionButton.IsEnabled = !_busy && queued > 0;
-        ClearButton.IsEnabled = !_busy && queued > 0;
-        SelectVisibleButton.IsEnabled = !_busy && visible > 0;
+        ClearButton.IsEnabled = !_busy && (_page == "tweaks" ? queued : visibleSelected) > 0;
+        SelectVisibleButton.IsEnabled = !_busy && visible > visibleSelected;
     }
 
     /* ---------- Buttons ---------- */
 
     private async void Action_Click(object sender, RoutedEventArgs e)
     {
+        if (_busy) return;
+        StatusText.ToolTip = null;
         try
         {
             switch (_page)
@@ -187,12 +196,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Secondary_Click(object sender, RoutedEventArgs e)
+    private async void Secondary_Click(object sender, RoutedEventArgs e)
     {
+        if (_busy) return;
         try
         {
             if (_page == "tweaks") UndoTweaks();
-            else if (_page == "uninstall") ShowPage("uninstall");
+            else await RefreshCleanupListAsync();
         }
         catch (Exception ex)
         {
@@ -274,7 +284,7 @@ public partial class MainWindow : Window
 
     private async Task UninstallSelected()
     {
-        var picked = _shown.OfType<ProgramItem>().Where(p => p.IsSelected).Select(p => p.Program).ToList();
+        var picked = _shown.OfType<ProgramItem>().Where(p => p.IsSelected).ToList();
         if (picked.Count == 0)
         {
             StatusText.Text = "Tick at least one program first.";
@@ -283,17 +293,10 @@ public partial class MainWindow : Window
 
         var answer = MessageBox.Show(this,
             $"Uninstall {picked.Count} program(s)? Each one opens its own uninstaller.",
-            "TweakDeck", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            "TweakDeck", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
-        SetBusy(true);
-        foreach (var program in picked)
-        {
-            StatusText.Text = $"Uninstalling {program.DisplayName}...";
-            await Task.Run(() => Uninstaller.Run(program));
-        }
-        SetBusy(false);
-        ShowPage("uninstall");
+        await RunCleanupAsync(picked, "Uninstalling", item => Uninstaller.Run(item.Program));
     }
 
     private async Task RemoveSelectedBloat()
@@ -306,18 +309,83 @@ public partial class MainWindow : Window
         }
 
         var answer = MessageBox.Show(this,
-            $"Remove {picked.Count} Windows app(s)? You can reinstall them from the Microsoft Store.",
-            "TweakDeck", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            $"Remove {picked.Count} Windows app(s) for all users on this PC?",
+            "TweakDeck", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
+        await RunCleanupAsync(picked, "Removing", item => Debloat.Remove(item.Package));
+    }
+
+    private async Task RefreshCleanupListAsync()
+    {
         SetBusy(true);
-        await Task.Run(() =>
+        StatusText.ToolTip = null;
+        StatusText.Text = "Checking installed apps…";
+        try
         {
-            foreach (var item in picked) Debloat.Remove(item.Package);
-        });
-        SetBusy(false);
-        ShowPage("debloat");
-        StatusText.Text = "Done. Anything you removed can be reinstalled from the Microsoft Store.";
+            await LoadCleanupItemsAsync();
+            StatusText.Text = "";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Could not read installed apps.";
+            StatusText.ToolTip = ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private async Task LoadCleanupItemsAsync()
+    {
+        var items = _page == "uninstall"
+            ? await Task.Run(() => Uninstaller.ListInstalled().Select(app => (SelectableItem)new ProgramItem(app)).ToList())
+            : await Task.Run(() => Debloat.FindInstalled().Select(app => (SelectableItem)new PackageItem(app.Package, app.Title)).ToList());
+        Fill(items);
+    }
+
+    private async Task RunCleanupAsync<T>(IReadOnlyList<T> items, string activity, Action<T> run)
+        where T : SelectableItem
+    {
+        var failures = new List<string>();
+        int completed = 0;
+        SetBusy(true);
+        try
+        {
+            foreach (var item in items)
+            {
+                StatusText.Text = $"{activity} {item.Title} ({completed + failures.Count + 1} of {items.Count})…";
+                try
+                {
+                    await Task.Run(() => run(item));
+                    item.IsSelected = false;
+                    completed++;
+                }
+                catch (Exception ex)
+                {
+                    failures.Add($"{item.Title}: {ex.Message}");
+                }
+            }
+
+            string summary = $"{completed} completed · {failures.Count} failed";
+            if (failures.Count > 0) summary += ". Hover here for details.";
+            StatusText.Text = summary;
+            try
+            {
+                await LoadCleanupItemsAsync();
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = summary + " Could not refresh the list.";
+                failures.Add(ex.Message);
+            }
+            StatusText.ToolTip = failures.Count > 0 ? string.Join(Environment.NewLine, failures) : null;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     private void SetBusy(bool busy)

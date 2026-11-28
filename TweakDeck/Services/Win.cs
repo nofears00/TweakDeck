@@ -22,10 +22,19 @@ public static class Win
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
         };
         using var process = Process.Start(info);
+        var errorOutput = process.StandardError.ReadToEndAsync();
         string text = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
+        string error = errorOutput.GetAwaiter().GetResult().Trim();
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(error)
+                ? $"{file} exited with code {process.ExitCode}."
+                : error);
+        }
         return text;
     }
 

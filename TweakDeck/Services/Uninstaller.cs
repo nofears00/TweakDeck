@@ -66,5 +66,8 @@ public static class Uninstaller
         };
         using var process = Process.Start(info);
         process.WaitForExit();
+        // Windows Installer also uses these codes for success with a restart.
+        if (process.ExitCode is not (0 or 1641 or 3010))
+            throw new InvalidOperationException($"The uninstaller exited with code {process.ExitCode}.");
     }
 }

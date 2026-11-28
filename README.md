@@ -7,10 +7,10 @@ Set up a fresh Windows PC. Apply tweaks, install apps, remove Windows bloat, and
 - **Tweaks**: Windows settings with checkboxes. Ticked means on.
   Review and apply just the pending edits. Undo all restores the settings TweakDeck previously changed.
 - **Search**: press Ctrl+F on any page. App selections stay queued if you filter them out of view.
-- **Install apps**: pick apps and install them with winget or Chocolatey.
-  Each install runs in its own window. Chocolatey is installed for you if it's missing.
-- **Uninstall apps**: lists installed programs and runs each one's own uninstaller.
-- **Remove Windows bloat**: removes built-in apps like News and Solitaire. Reinstall from the Microsoft Store if you change your mind.
+- **Install apps**: queue apps for winget or Chocolatey and see the results in the install window.
+  Chocolatey is installed for you if it's missing.
+- **Uninstall apps**: runs each program's own uninstaller, shows results, and refreshes the list.
+- **Windows apps**: removes selected built-in apps like News and Solitaire for all users on the PC.
 
 TweakDeck asks for administrator rights when it starts, because installs and some tweaks need them.
 
