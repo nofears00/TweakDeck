@@ -31,7 +31,7 @@ public partial class MainWindow : Window
     public MainWindow(bool skipStartupUpdate = false)
     {
         InitializeComponent();
-        VersionLabel.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version.ToString(3)}";
+        VersionLabel.Text = $"v{typeof(MainWindow).Assembly.GetName().Version.ToString(3)}";
         _checkedOnStartup = skipStartupUpdate;
         _tweaks = Tweaks.All.Where(t => Environment.OSVersion.Version.Build >= t.MinimumWindowsBuild)
             .Select(t => new TweakItem(t)).ToList();
@@ -136,6 +136,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string page)
     {
+        SetReviewOpen(false);
         _page = page;
         SearchBox.Clear();
         ResultsScroll.ScrollToTop();
@@ -153,6 +154,12 @@ public partial class MainWindow : Window
         bool isConfigs = page == "configs";
         ConfigPage.Visibility = isConfigs ? Visibility.Visible : Visibility.Collapsed;
         QueuePage.Visibility = isConfigs ? Visibility.Collapsed : Visibility.Visible;
+        QueueFooter.Visibility = QueuePage.Visibility;
+        ConfigFooter.Visibility = ConfigPage.Visibility;
+        CountText.Visibility = QueuePage.Visibility;
+        EntryHeading.Text = isTweaks ? "Setting" : "App";
+        CategoryHeading.Text = page == "uninstall" ? "Version" : "Category";
+        SelectionHeading.Text = isTweaks ? "State" : "Select";
         SourcePanel.Visibility = page == "apps" ? Visibility.Visible : Visibility.Collapsed;
         bool hasCategories = page is "tweaks" or "apps";
         CategoryFilters.Visibility = hasCategories ? Visibility.Visible : Visibility.Collapsed;
@@ -262,8 +269,15 @@ public partial class MainWindow : Window
     {
         if (_page != "configs" && e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
+            SetReviewOpen(false);
             SearchBox.Focus();
             SearchBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && ReviewOverlay.Visibility == Visibility.Visible)
+        {
+            SetReviewOpen(false);
+            ReviewButton.Focus();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocusWithin)
@@ -288,6 +302,9 @@ public partial class MainWindow : Window
         int visibleSelected = isTweaks ? 0 : _view.Cast<SelectableItem>().Count(item => item.IsSelected);
         CountText.Text = visible == _shown.Count ? $"{visible} items" : $"{visible} of {_shown.Count} items";
         QueueText.Text = isTweaks ? $"{count} pending" : $"{count} selected";
+        ReviewButton.Content = count == 0 ? "Review" : $"Review ({count})";
+        ReviewButton.IsEnabled = !_busy && count > 0;
+        if (count == 0 && !_busy) SetReviewOpen(false);
         ReviewItems.ItemsSource = queue;
         QueueEmpty.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
         QueueEmpty.Text = isTweaks ? "Toggle a setting to preview the change here." : "Select apps to review them here.";
@@ -301,6 +318,28 @@ public partial class MainWindow : Window
     }
 
     /* ---------- Buttons ---------- */
+
+    private void Review_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_busy) SetReviewOpen(true);
+    }
+
+    private void CloseReview_Click(object sender, RoutedEventArgs e)
+    {
+        SetReviewOpen(false);
+        ReviewButton.Focus();
+    }
+
+    private void ReviewBackdrop_Click(object sender, MouseButtonEventArgs e) =>
+        CloseReview_Click(sender, e);
+
+    private void SetReviewOpen(bool open)
+    {
+        ReviewOverlay.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        QueuePage.IsEnabled = !open;
+        QueueFooter.IsEnabled = !open;
+        if (open) CloseReviewButton.Focus();
+    }
 
     private async void Action_Click(object sender, RoutedEventArgs e)
     {
@@ -441,7 +480,7 @@ public partial class MainWindow : Window
 
     private void UpdateConfigSummary()
     {
-        ConfigQueueSummary.Text = $"{_tweaks.Count(item => item.IsPending)} pending tweaks\n"
+        ConfigQueueSummary.Text = $"{_tweaks.Count(item => item.IsPending)} pending tweaks · "
             + $"{_apps.Count(item => item.IsSelected)} selected apps";
     }
 
