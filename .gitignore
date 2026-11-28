@@ -6,12 +6,12 @@
 *.exp
 *.lib
 
-# Visual Studio folders
+# Visual Studio
 .vs/
 Debug/
 Release/
 x64/
 x86/
 
-# Runtime files created by the program
-xtreme_backup.txt
+# Created by the program
+tweakdeck_backup.txt
